@@ -1,0 +1,87 @@
+---
+name: bioinformatics-paper-reader
+description: Deeply read, teach, and audit bioinformatics and omics research papers from PDFs, supplements, DOI links, article text, code repositories, or data accessions. Use for GWAS/SNP and Mendelian-randomization studies; bulk, single-cell, spatial, and ATAC sequencing; proteomics, metabolomics, multi-omics, machine learning, network pharmacology, molecular docking, virtual screening, molecular dynamics, and virtual knockout or perturbation studies. First identify the paper's actual analysis modules and ask the user to confirm them, then produce a Chinese panel-by-panel teaching report, exact method/parameter/software ledger, Discussion and citation analysis, reproducibility audit, and objective figure/table workload inventory.
+---
+
+# Bioinformatics Paper Reader
+
+Build an evidence-grounded, beginner-friendly deep reader for a bioinformatics paper. Keep this skill independent from `biomedical-paper-reader`; do not load or depend on the clinical skill's references or output rules.
+
+## Stage 1: Inventory and Confirm Modules
+
+1. Read `references/core.md` and `references/routing.md`.
+2. Inventory the main paper, supplement, figure legends, tables, code, corrections, and data links.
+3. Inspect enough Methods, Results, figures, and supplement headings to identify all material analysis modules. Treat the user's type label only as a prior.
+4. Return the module-confirmation sheet required by `references/routing.md`.
+5. Ask the user whether the identified modules are correct and stop. Do not begin the full report or create final deliverables before explicit confirmation.
+
+## Stage 2: Load Confirmed References
+
+After confirmation, always read:
+
+- `references/core.md`
+- `references/figures-tables.md`
+- `references/discussion-evidence.md`
+- `references/output-contract.md`
+
+Read only the confirmed conditional references:
+
+- GWAS, SNP, MR, QTL, fine-mapping, or colocalization: `references/genetics.md`
+- bulk RNA, scRNA, spatial, ATAC, scATAC, or multiome: `references/transcriptomics-epigenomics.md`
+- proteomics, metabolomics, or multi-omics: `references/molecular-omics.md`
+- machine learning or biomarker modeling: `references/modeling.md`
+- network pharmacology, docking, virtual screening, or molecular dynamics: `references/structure-computation.md`
+- virtual knockout or computational perturbation: `references/virtual-perturbation.md`
+
+If a confirmed method is not covered, derive a paper-specific audit from `references/core.md`; do not force it into the nearest module.
+
+## Execute the Full Reading
+
+### Pass 1: Facts
+
+- Extract reported facts before evaluation.
+- Use `Reported`, `Derived`, `Inferred`, `NR`, `Unclear`, and `Unverified` exactly as defined in `references/core.md`.
+- Locate important facts by page, section, figure, panel, table, supplement, code file, or data accession.
+- Do not fill missing paper methods with customary practice.
+
+### Pass 2: Logic and Consistency
+
+- Rebuild the chain from scientific question through data, preprocessing, analysis, filtering, validation, interpretation, and conclusion.
+- Cross-check Abstract, Methods, Results, figures, tables, supplement, code, Discussion, and Conclusion.
+- Track the actual analysis unit: participant, sample, library, cell, spot, variant, protein, metabolite, or simulation.
+
+### Pass 3: Paper-Specific Teaching and Audit
+
+- Generate teaching only after identifying what the paper actually did.
+- Explain each method's role in this paper, the result it produced, the conclusion it supports, customary settings relevant to judging this use, and the concrete reported operation.
+- Keep paper facts, customary methodology, and reproduction examples visibly separate.
+- Evaluate thresholds, assumptions, multiplicity, leakage, pseudoreplication, validation, causal overclaiming, computational evidence inflation, reproducibility, real innovation, packaging-only innovation, unresolved issues, and method improvements.
+
+### Pass 4: Figures and Tables
+
+- Follow `references/figures-tables.md` without exception.
+- Explain every main figure and every subfigure/panel separately in order.
+- Never merge Figure 2A, 2B, and 2C into one generic paragraph.
+- If a composite has no labels, identify each visually distinct subfigure by position and explain it separately while marking the local label `Derived`.
+- Embed figures beside their explanations in the final HTML.
+
+### Pass 5: Deliverables
+
+- Create only the files required by `references/output-contract.md`.
+- Use temporary extracted images when needed, but do not retain a final figure directory.
+- Run `scripts/finalize_report.py` to embed local images and reject external dependencies.
+- Open and visually inspect the final HTML for legibility, correct panel order, complete images, and non-overlapping text.
+
+## Parallel Work
+
+Use parallel subagents only when the user and runtime permit it. Keep the same model capability and reasoning depth as the main agent. Good independent fact-extraction splits include methods/parameters, figures/panels/tables, and Discussion/citations. The main agent must reopen the source, resolve conflicts, perform the final evaluation, and build the files. Never concatenate subagent drafts mechanically.
+
+## Hard Constraints
+
+- Do not skip, merge, or collectively summarize labeled main-figure panels.
+- Do not preselect teaching topics or chart types before reading the actual paper.
+- Do not call computational prediction experimental validation.
+- Do not invent methods, parameters, versions, functions, results, or citations.
+- Do not generate research topics or numeric paper scores.
+- Do not estimate time, personnel, compute cost, difficulty, or three-month feasibility in the workload ledger.
+- Count workload only as main figures, main-figure panels, main tables, supplementary figures, supplementary tables, and the paper's distinct analysis items.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bioinformatics Paper Reader"
+  short_description: "Panel-by-panel teaching and audit of bioinformatics and omics papers"
+  default_prompt: "Use $bioinformatics-paper-reader to identify this paper's analysis modules, ask me to confirm them, and then produce a Chinese panel-by-panel teaching report."
