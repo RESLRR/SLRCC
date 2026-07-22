@@ -4,6 +4,8 @@
 
 Render and visually inspect the source. Preserve figure labels, panel labels, axes, legends, units, annotations, scale bars, and readable resolution. If a visual cannot be read reliably, mark it `Unclear`; do not reconstruct it from the caption alone.
 
+Crop the actual figure region rather than embedding an entire PDF page as the only view. Render at sufficient resolution to read axes, labels, legends, and annotations. If a complete composite figure becomes unreadable at report width, keep the complete figure for context and add a separate crop for each dense panel near that panel's explanation. Visually verify every crop against the source; never infer a crop-panel mapping from order alone.
+
 ## Every Figure and Every Subfigure
 
 Process every main figure and every supplementary figure in source order. Every labeled subfigure or panel, such as Figure 3A, 3B, and 3C, must receive a separate explanation. Never merge several panels into one paragraph, even when they use the same method.
@@ -29,11 +31,15 @@ For every subfigure, first identify what it actually displays. Then explain:
 - paper-specific limitations, alternative explanations, or overclaiming;
 - how it connects to the previous and next subfigure or figure.
 
+Use the panel-card structure and manifest IDs in `report-manifest.md`. All fields are mandatory. A caption paraphrase is not an explanation, and a generic method definition is not paper-specific teaching.
+
 Do not predefine chart types or insert generic chart tutorials. Teaching must arise from the actual subfigure. When a method was explained earlier, refer back briefly but still explain this subfigure's distinct purpose, data, result, conclusion, and limitation.
 
 ## Tables
 
 Explain every main table and supplementary table. Cover its question, row/column structure, inputs, groups or models, important values, methods, thresholds, main result, negative or unstable findings, and relationship to the prose and figures.
+
+Use the table-card structure and manifest IDs in `report-manifest.md`.
 
 ## Supplement
 

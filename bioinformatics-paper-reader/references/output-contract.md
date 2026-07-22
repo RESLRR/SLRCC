@@ -41,6 +41,8 @@ Required sections:
 
 Each figure must appear near its explanation. Each labeled or visually distinct subfigure must have its own heading and explanation.
 
+Section 5 must contain one structured method card per distinct method in the temporary manifest. Do not replace these cards with a single compressed summary table. Figure and supplement sections must contain one structured panel card per manifest panel. Table sections must contain one structured table card per manifest table. Follow `report-manifest.md` exactly.
+
 ## Markdown Ledger
 
 Include:
@@ -84,3 +86,6 @@ Do not add time, person-days, personnel, compute cost, difficulty, user capabili
 - Discussion citations are verified when possible and otherwise marked `Unverified`.
 - No research topics, numeric scores, or workload-time estimates are produced.
 - HTML opens offline, contains embedded images, and has no external asset dependency.
+- The manifest was created before drafting, `validate_report.py` passed, and `finalize_report.py` revalidated it.
+- Every manifest panel, table, and method appears exactly once with every required structured field completed.
+- Complete figures and necessary panel crops were visually checked at readable resolution.

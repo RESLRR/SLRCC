@@ -21,6 +21,7 @@ After confirmation, always read:
 
 - `references/core.md`
 - `references/figures-tables.md`
+- `references/report-manifest.md`
 - `references/discussion-evidence.md`
 - `references/output-contract.md`
 
@@ -63,13 +64,18 @@ If a confirmed method is not covered, derive a paper-specific audit from `refere
 - Explain every main figure and every subfigure/panel separately in order.
 - Never merge Figure 2A, 2B, and 2C into one generic paragraph.
 - If a composite has no labels, identify each visually distinct subfigure by position and explain it separately while marking the local label `Derived`.
-- Embed figures beside their explanations in the final HTML.
+- Extract the actual figure region at readable resolution. Do not use a full PDF page as the only image when the figure occupies only part of that page.
+- Add a readable panel crop beside an individual panel explanation when the complete multi-panel figure is too dense for its axes, labels, legend, or annotations to be read.
+- Embed figures and necessary panel crops beside their explanations in the final HTML.
 
 ### Pass 5: Deliverables
 
 - Create only the files required by `references/output-contract.md`.
+- Before drafting HTML, create the temporary JSON manifest required by `references/report-manifest.md`; it is the report's completeness contract.
+- Give every panel, table, and distinct method a separate structured HTML card with the manifest ID and all required fields.
 - Use temporary extracted images when needed, but do not retain a final figure directory.
-- Run `scripts/finalize_report.py` to embed local images and reject external dependencies.
+- Run `scripts/validate_report.py` against the draft HTML and manifest. Fix every failure; do not bypass or weaken validation.
+- Run `scripts/finalize_report.py --manifest <manifest.json>` only after validation succeeds. Finalization must re-run the manifest validation before embedding images.
 - Open and visually inspect the final HTML for legibility, correct panel order, complete images, and non-overlapping text.
 
 ## Parallel Work
@@ -79,6 +85,8 @@ Use parallel subagents only when the user and runtime permit it. Keep the same m
 ## Hard Constraints
 
 - Do not skip, merge, or collectively summarize labeled main-figure panels.
+- Do not merge supplementary panels or use grouped identifiers such as `8A-B`, `8A/8B`, or `8A and 8B`.
+- Do not treat a compressed methods summary table as a substitute for complete method cards and parameter teaching.
 - Do not preselect teaching topics or chart types before reading the actual paper.
 - Do not call computational prediction experimental validation.
 - Do not invent methods, parameters, versions, functions, results, or citations.

@@ -7,8 +7,11 @@ import argparse
 import base64
 import mimetypes
 import re
+import sys
 from pathlib import Path
 from urllib.parse import unquote, urlparse
+
+from validate_report import validate_report
 
 
 IMG_RE = re.compile(r'(<img\b[^>]*?\bsrc=["\'])([^"\']+)(["\'])', re.IGNORECASE)
@@ -58,10 +61,25 @@ def main() -> int:
     )
     parser.add_argument("input", type=Path, help="Draft HTML containing local image paths")
     parser.add_argument("output", type=Path, help="Final self-contained HTML")
+    parser.add_argument(
+        "--manifest",
+        required=True,
+        type=Path,
+        help="Temporary report manifest JSON; finalization stops if validation fails",
+    )
     args = parser.parse_args()
 
     source = args.input.resolve()
     destination = args.output.resolve()
+    manifest = args.manifest.resolve()
+
+    validation_errors = validate_report(manifest, source)
+    if validation_errors:
+        print("Report validation failed before finalization:", file=sys.stderr)
+        for error in validation_errors:
+            print(f"- {error}", file=sys.stderr)
+        return 1
+
     html = source.read_text(encoding="utf-8")
     html, missing = embed_images(html, source.parent)
 
