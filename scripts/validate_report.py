@@ -24,26 +24,10 @@ CARD_ATTRS = {
 }
 
 REQUIRED_FIELDS = {
-    "figures": {
-        "figure-role": 18,
-        "panel-inventory": 10,
-        "integrated-conclusion": 28,
-        "clinical-meaning": 28,
-        "evidence-boundary": 28,
-        "logic-connection": 20,
-    },
+    "figures": {},
     "panels": {
-        "visual-evidence": 24,
-        "clinical-question": 18,
-        "cohort-time-axis": 30,
-        "how-to-read": 45,
-        "reported-method": 35,
-        "direct-result": 25,
-        "effect-clinical-meaning": 45,
-        "article-specific-teaching": 100,
-        "bias-limitations": 60,
-        "logic-connection": 25,
-        "reproduction-needs": 35,
+        "how-to-read": 55,
+        "panel-conclusion": 35,
     },
     "tables": {
         "question": 20,
@@ -65,6 +49,7 @@ REQUIRED_FIELDS = {
         "operation-chain": 60,
         "model-specification": 45,
         "software": 25,
+        "methods-legend-crosscheck": 45,
         "parameters-thresholds": 45,
         "missing-data": 35,
         "assumptions-diagnostics": 45,
@@ -87,12 +72,7 @@ TEXT_KIND_FIELDS = {
         "plain-language-meaning": 40,
         "claims-evidence-map": 45,
     },
-    "result": {
-        "conclusion": 28,
-        "evidence-source": 28,
-        "effect-clinical-meaning": 35,
-        "interpretation-boundary": 35,
-    },
+    "result": {},
     "discussion": {
         "author-argument": 35,
         "evidence-link": 35,
@@ -114,7 +94,6 @@ TEXT_LENGTH_FLOORS = {
 }
 
 EVIDENCE_FIELDS = {
-    "panels": {"reported-method"},
     "tables": {"reported-method"},
     "methods": {"software", "parameters-thresholds"},
 }
@@ -124,16 +103,7 @@ EVIDENCE_PREFIX_RE = re.compile(
     r"^\s*(?:Reported|Derived|Inferred|NR|Unclear|Unverified)\s*:", re.I
 )
 UNIQUE_FIELDS = {
-    "panels": {
-        "clinical-question",
-        "how-to-read",
-        "direct-result",
-        "effect-clinical-meaning",
-        "article-specific-teaching",
-        "bias-limitations",
-        "logic-connection",
-        "reproduction-needs",
-    },
+    "panels": {"how-to-read", "panel-conclusion"},
     "tables": {
         "question", "key-results", "effect-interpretation", "clinical-meaning",
         "bias-limitations", "logic-connection", "reproduction-needs"
@@ -143,13 +113,13 @@ UNIQUE_FIELDS = {
         "missing-risks", "reproduction-steps"
     },
 }
-NO_REUSED_SENTENCE_FIELDS = {"how-to-read", "article-specific-teaching", "bias-limitations"}
+NO_REUSED_SENTENCE_FIELDS = {"how-to-read", "panel-conclusion"}
 MIN_REUSED_SENTENCE_LENGTH = 32
 SIMILARITY_LIMITS = {
     "how-to-read": 0.90,
-    "article-specific-teaching": 0.80,
-    "bias-limitations": 0.80,
+    "panel-conclusion": 0.90,
 }
+PANEL_FIELD_MAXIMUMS = {"how-to-read": 500, "panel-conclusion": 350}
 BANNED_PANEL_PHRASES = (
     "\u4e0d\u518d\u91cd\u590d",
     "\u800c\u662f\u6bd4\u8f83\u672c\u9762\u677f\u6539\u53d8\u7684\u8f93\u5165\u4e0e\u7ed3\u8bba",
@@ -515,7 +485,14 @@ def load_manifest(path: Path) -> dict[str, Any]:
                             "must be an object"
                         )
                     cleaned_item: dict[str, str] = {}
-                    for key in ("id", "name", "category", "source", "state"):
+                    for key in (
+                        "id",
+                        "name",
+                        "category",
+                        "methods_source",
+                        "legend_source",
+                        "state",
+                    ):
                         value = item.get(key)
                         if not isinstance(value, str) or not value.strip():
                             raise ValueError(
@@ -528,6 +505,12 @@ def load_manifest(path: Path) -> dict[str, Any]:
                             f"Manifest parameter {cleaned_item['id']} has invalid state "
                             f"{cleaned_item['state']}"
                         )
+                    for source_key in ("methods_source", "legend_source"):
+                        if not EVIDENCE_PREFIX_RE.match(cleaned_item[source_key]):
+                            raise ValueError(
+                                f"Manifest parameter {cleaned_item['id']}.{source_key} must "
+                                "start with a canonical evidence state"
+                            )
                     cleaned_items.append(cleaned_item)
                 cleaned["parameter_items"] = cleaned_items
 
@@ -841,6 +824,20 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
                         field in EVIDENCE_FIELDS.get(kind, set()),
                     )
                 )
+            unexpected_fields = sorted(set(card["fields"]) - set(field_map))
+            if kind in {"figures", "panels"} and unexpected_fields:
+                errors.append(
+                    f"{kind}/{item_id}: unexpected fields are forbidden: "
+                    + ", ".join(unexpected_fields)
+                )
+            if kind == "panels":
+                for field, maximum in PANEL_FIELD_MAXIMUMS.items():
+                    value = card_text(card, field)
+                    if len(value) > maximum:
+                        errors.append(
+                            f"panels/{item_id}/{field}: too long ({len(value)} chars; "
+                            f"maximum {maximum})"
+                        )
 
     for item_id, card in card_by_kind["texts"].items():
         entry = manifest_by_kind["texts"].get(item_id)
@@ -865,6 +862,12 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
                     card_text(card, field),
                     field == "source-locator",
                 )
+            )
+        unexpected_fields = sorted(set(card["fields"]) - set(fields))
+        if unexpected_fields:
+            errors.append(
+                f"texts/{item_id}: unexpected fields are forbidden: "
+                + ", ".join(unexpected_fields)
             )
         original = card_text(card, "original")
         translation = card_text(card, "translation")
@@ -908,7 +911,10 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
                 )
             if "figure-commentary" in image_ancestors:
                 errors.append(f"figures/{figure_id}: complete image is inside the text column")
-        required_classes = {"figure-group", "figure-reader", "figure-visual", "figure-commentary"}
+        required_classes = {
+            "figure-group", "figure-reader", "figure-visual", "figure-commentary",
+            "figure-source-text",
+        }
         missing_classes = sorted(required_classes - card["classes"])
         if missing_classes:
             errors.append(
@@ -961,16 +967,21 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
         if card["image_count"]:
             errors.append(f"texts/{text_id}: source-text cards must not contain images")
         if expected_parent:
-            if not {"figure-reader", "figure-commentary"}.issubset(card["ancestor_classes"]):
+            if "figure-source-text" not in card["ancestor_classes"]:
                 errors.append(
-                    f"texts/{text_id}: mapped Results card must be inside the figure "
-                    "commentary column"
+                    f"texts/{text_id}: mapped Results card must be in the full-width "
+                    "figure-source-text block below the figure reader"
                 )
-            if "figure-visual" in card["ancestor_classes"]:
-                errors.append(f"texts/{text_id}: mapped Results card is inside the image column")
-        required_classes = {"text-card", "original", "translation"}
-        if entry["kind"] != "result":
-            required_classes.update({"bilingual", "bilingual-grid"})
+            if {"figure-reader", "figure-visual", "figure-commentary"}.intersection(
+                card["ancestor_classes"]
+            ):
+                errors.append(
+                    f"texts/{text_id}: mapped Results card must not be inside the image/text "
+                    "comparison row"
+                )
+        required_classes = {
+            "text-card", "original", "translation", "bilingual", "bilingual-grid"
+        }
         missing_classes = sorted(required_classes - card["classes"])
         if missing_classes:
             errors.append(
@@ -1023,6 +1034,16 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
                     f"methods/{method_id}/{parameter_id}: content must start with manifest "
                     f"state {expected_by_id[parameter_id]['state']}:"
                 )
+            for source_key, label in (
+                ("methods_source", "Methods source"),
+                ("legend_source", "figure-legend source"),
+            ):
+                expected_source = normalize_text(expected_by_id[parameter_id][source_key])
+                if expected_source.casefold() not in value.casefold():
+                    errors.append(
+                        f"methods/{method_id}/{parameter_id}: visible content must include "
+                        f"the manifest {label}: {expected_source!r}"
+                    )
 
     for figure in manifest["figures"]:
         figure_id = figure["id"]
@@ -1196,6 +1217,24 @@ def validate_media_and_layout(
         r"grid-template-columns\s*:", bilingual_rule.group(1) if bilingual_rule else "", re.I
     ):
         errors.append(".bilingual-grid must define a two-column grid")
+
+    source_text_rule = re.search(
+        r"\.figure-source-text\s*\{([^}]+)\}", css_source, re.I | re.S
+    )
+    if not source_text_rule:
+        errors.append("Missing required layout CSS: .figure-source-text rule")
+
+    commentary_rule = re.search(
+        r"\.figure-commentary\s*\{([^}]+)\}", css_source, re.I | re.S
+    )
+    if commentary_rule and re.search(
+        r"(?:^|;)\s*(?:height|max-height)\s*:|overflow(?:-y)?\s*:\s*(?:auto|scroll)",
+        commentary_rule.group(1),
+        re.I,
+    ):
+        errors.append(
+            ".figure-commentary must not use fixed heights or internal scrolling to force balance"
+        )
 
     media_rule = re.search(r"@media\s*\([^)]*max-width[^)]*\)(.{0,800})", css_source, re.I | re.S)
     if not media_rule:

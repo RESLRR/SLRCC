@@ -22,13 +22,24 @@ Before writing HTML, inventory each distinct operation that constructs the cohor
 
 Within every method, create a separate manifest-backed parameter item for each eligibility rule, exclusion cutoff, time window, variable definition, database field/code/ITEMID, aggregation or deduplication rule, missingness decision, software version, function option, model term, adjustment variable, tuning choice, decision threshold, seed, validation setting and sensitivity-analysis setting. Add a specific `NR` item for any necessary but unreported setting. Do not combine unrelated settings into one item or let the parameter list be empty.
 
+## Methods–Legend Cross-Extraction
+
+Extract every method and parameter in two independent passes:
+
+1. read Methods and supplementary methods for the planned procedure and global settings;
+2. read every applicable main or supplementary figure legend for the settings attached to that output.
+
+For every parameter item, record both `methods_source` and `legend_source`, each beginning with a canonical evidence state. Use a specific `NR` when one source is silent or no figure legend applies. Do not treat a legend as a substitute for Methods, and do not assume a global Methods setting applied to a figure unless the source or analysis chain supports the link.
+
+Add `methods-legend-crosscheck` to every method card. State what agrees, what appears only in Methods, what appears only in the legend, and any conflict in sample size, model, adjustment set, statistical test, threshold, units, error bars or multiplicity correction. Preserve both values and mark reconciliation `Unclear` when sources conflict; never silently choose one.
+
 ## Threshold Audit
 
 Classify each threshold as guideline/prior literature, prespecified protocol, data-driven, ROC/Youden, quantile, software default, author judgment, or `NR`.
 
 Explain why it was used, whether it was selected on the full dataset or training data, how alternative thresholds could change the result, whether continuous information was lost, and whether sensitivity analysis was performed.
 
-For each parameter item, state the reported value, exact source, meaning, effect of changing it, customary methodological context, whether it could induce leakage or optimism, and the reproduction decision. Keep reported facts, customary practice and suggested reproduction choices separate.
+For each parameter item, state the reported value, exact Methods source, exact figure-legend source, meaning, effect of changing it, customary methodological context, whether it could induce leakage or optimism, and the reproduction decision. Keep reported facts, customary practice and suggested reproduction choices separate.
 
 ## Embedded Teaching
 

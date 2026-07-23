@@ -18,17 +18,8 @@ def field(name: str, length: int, marker: str, evidence: bool = False) -> str:
 
 
 PANEL_FIELDS = {
-    "visual-evidence": 30,
-    "clinical-question": 24,
-    "cohort-time-axis": 40,
-    "how-to-read": 52,
-    "reported-method": 42,
-    "direct-result": 32,
-    "effect-clinical-meaning": 52,
-    "article-specific-teaching": 110,
-    "bias-limitations": 70,
-    "logic-connection": 30,
-    "reproduction-needs": 42,
+    "how-to-read": 80,
+    "panel-conclusion": 70,
 }
 
 PARAMETER_ITEMS = [
@@ -36,7 +27,8 @@ PARAMETER_ITEMS = [
         "id": f"method-one-{category}",
         "name": category,
         "category": category,
-        "source": "Methods",
+        "methods_source": "Reported: Methods, Statistical analysis",
+        "legend_source": "NR: no applicable figure-legend statement",
         "state": "Reported",
     }
     for category in (
@@ -53,8 +45,7 @@ PARAMETER_ITEMS = [
 
 def panel_card(panel_id: str, marker: str = "p") -> str:
     fields = "".join(
-        field(name, length, marker, name == "reported-method")
-        for name, length in PANEL_FIELDS.items()
+        field(name, length, marker) for name, length in PANEL_FIELDS.items()
     )
     return f'<section data-panel-id="{panel_id}">{fields}</section>'
 
@@ -62,12 +53,7 @@ def panel_card(panel_id: str, marker: str = "p") -> str:
 def text_card(text_id: str, kind: str, marker: str) -> str:
     kind_fields = {
         "abstract": {"plain-language-meaning": 45, "claims-evidence-map": 50},
-        "result": {
-            "conclusion": 35,
-            "evidence-source": 35,
-            "effect-clinical-meaning": 42,
-            "interpretation-boundary": 42,
-        },
+        "result": {},
         "discussion": {
             "author-argument": 42,
             "evidence-link": 42,
@@ -94,12 +80,8 @@ def text_card(text_id: str, kind: str, marker: str) -> str:
         'data-field="translation"', 'class="translation" data-field="translation"'
     )
     content = field("source-locator", 24, marker, True)
-    if kind == "result":
-        content += original + translation
-        classes = "text-card"
-    else:
-        content += '<div class="bilingual-grid">' + original + translation + "</div>"
-        classes = "text-card bilingual"
+    content += '<div class="bilingual-grid">' + original + translation + "</div>"
+    classes = "text-card bilingual"
     content += "".join(
         field(name, length, marker) for name, length in kind_fields[kind].items()
     )
@@ -107,14 +89,6 @@ def text_card(text_id: str, kind: str, marker: str) -> str:
 
 
 def valid_html(extra_panel: str = "") -> str:
-    figure_fields = {
-        "figure-role": 24,
-        "panel-inventory": 18,
-        "integrated-conclusion": 36,
-        "clinical-meaning": 36,
-        "evidence-boundary": 36,
-        "logic-connection": 28,
-    }
     table_fields = {
         "question": 24,
         "structure": 42,
@@ -135,6 +109,7 @@ def valid_html(extra_panel: str = "") -> str:
         "operation-chain": 70,
         "model-specification": 52,
         "software": 30,
+        "methods-legend-crosscheck": 60,
         "parameters-thresholds": 55,
         "missing-data": 42,
         "assumptions-diagnostics": 52,
@@ -150,11 +125,11 @@ def valid_html(extra_panel: str = "") -> str:
         '<div class="figure-reader"><div class="figure-visual">'
         '<img src="whole.png" alt="Complete Figure 1" data-image-role="complete-figure">'
         '</div><div class="figure-commentary">'
-        + "".join(field(name, length, "f") for name, length in figure_fields.items())
-        + text_card("result-fig-1-1", "result", "r")
         + panel_card("fig-1a")
         + extra_panel
-        + "</div></div></section>"
+        + '</div></div><div class="figure-source-text">'
+        + text_card("result-fig-1-1", "result", "r")
+        + "</div></section>"
     )
     table = '<section data-table-id="table-1">' + "".join(
         field(name, length, "t", name == "reported-method")
@@ -165,7 +140,9 @@ def valid_html(extra_panel: str = "") -> str:
         if name == "parameters-thresholds":
             markers = "".join(
                 f'<div data-parameter-id="{item["id"]}">'
-                f'Reported: {item["name"]} value source meaning effect and reproduction decision'
+                f'Reported: {item["name"]} value meaning effect and reproduction decision. '
+                f'Methods source: {item["methods_source"]}. '
+                f'Figure-legend source: {item["legend_source"]}.'
                 "</div>"
                 for item in PARAMETER_ITEMS
             )
@@ -180,7 +157,8 @@ def valid_html(extra_panel: str = "") -> str:
     method = '<section data-method-id="method-one">' + "".join(method_parts) + "</section>"
     return (
         "<html><head><style>"
-        ".figure-reader {display:grid;grid-template-columns:42% 58%;}"
+        ".figure-reader {display:grid;grid-template-columns:1.1fr .9fr;}"
+        ".figure-source-text {margin-top:18px;}"
         ".bilingual-grid {display:grid;grid-template-columns:1fr 1fr;}"
         "@media (max-width:900px){.figure-reader,.bilingual-grid{grid-template-columns:1fr;}}"
         "</style></head><body>"
@@ -375,11 +353,33 @@ def main() -> int:
 
         result = text_card("result-fig-1-1", "result", "r")
         nested_result = result[:-10] + panel_card("fig-1a") + "</section>"
-        nested_panel = valid_html().replace(result + panel_card("fig-1a"), nested_result, 1)
+        nested_panel = valid_html().replace(panel_card("fig-1a"), "", 1).replace(
+            result, nested_result, 1
+        )
         html_path.write_text(nested_panel, encoding="utf-8")
         nested_errors = validate_report(manifest_path, html_path, ledger_path)
         if not any("must be a direct child card" in error for error in nested_errors):
             raise AssertionError(f"Nested-card negative test failed: {nested_errors}")
+
+        bloated_panel = valid_html().replace(
+            '<section data-panel-id="fig-1a">',
+            '<section data-panel-id="fig-1a"><div data-field="bias-limitations">'
+            + "x" * 80
+            + "</div>",
+            1,
+        )
+        html_path.write_text(bloated_panel, encoding="utf-8")
+        bloated_errors = validate_report(manifest_path, html_path, ledger_path)
+        if not any("unexpected fields are forbidden" in error for error in bloated_errors):
+            raise AssertionError(f"Bloated-panel negative test failed: {bloated_errors}")
+
+        result_in_row = valid_html().replace(
+            '<div class="figure-source-text">', '<div class="figure-commentary">', 1
+        )
+        html_path.write_text(result_in_row, encoding="utf-8")
+        result_row_errors = validate_report(manifest_path, html_path, ledger_path)
+        if not any("full-width figure-source-text" in error for error in result_row_errors):
+            raise AssertionError(f"Result-layout negative test failed: {result_row_errors}")
 
         unmapped_manifest = json.loads(json.dumps(valid_manifest))
         del unmapped_manifest["texts"][1]["figure_id"]
@@ -462,6 +462,16 @@ def main() -> int:
         fake_parameter_errors = validate_report(manifest_path, html_path, ledger_path)
         if not any("marker must be inside" in error for error in fake_parameter_errors):
             raise AssertionError(f"Fake-parameter negative test failed: {fake_parameter_errors}")
+
+        missing_methods_source = valid_html().replace(
+            f'Methods source: {PARAMETER_ITEMS[0]["methods_source"]}.',
+            "Methods source omitted.",
+            1,
+        )
+        html_path.write_text(missing_methods_source, encoding="utf-8")
+        source_errors = validate_report(manifest_path, html_path, ledger_path)
+        if not any("manifest Methods source" in error for error in source_errors):
+            raise AssertionError(f"Methods-source negative test failed: {source_errors}")
 
         duplicate_manifest = json.loads(json.dumps(valid_manifest))
         duplicate_manifest["panels"].append(

@@ -33,7 +33,7 @@ Required sections:
 5. cohort, eligibility, attrition and time axis;
 6. variables, codes, windows, aggregation, outliers and missingness;
 7. methods, software, models, parameters, thresholds and reproduction steps;
-8. every main figure as a whole-figure bilingual reader with every panel explained inside it;
+8. every main figure as a balanced whole-figure reader with a two-field explanation for every panel and mapped Results bilingual text below;
 9. every main table;
 10. conclusion-bearing Results units not mapped to a figure;
 11. every supplementary figure, panel and table;
@@ -56,32 +56,40 @@ Required sections:
 
 Use a two-column bilingual block for Abstract, Discussion and Conclusion: original on the left, Chinese translation and paper-specific interpretation on the right. Stack original before translation on narrow screens.
 
-Use exactly one `figure-group` per numbered figure with `data-layout="figure-left-text-right"`:
+Use exactly one `figure-group` per numbered figure with `data-layout="figure-left-text-right"` and two tiers:
 
 - left: exactly one complete readable whole-figure image marked `data-image-role="complete-figure"`;
-- right: mapped Results original text and translation, figure role, A/B/C panel cards in order, integrated conclusion, clinical meaning, evidence boundary and logic connection;
-- mobile: stack the complete figure above the right-column content.
+- right: compact A/B/C panel cards in order; each card contains only `how-to-read` and `panel-conclusion`;
+- below both columns: mapped Results original text and translation in a full-width `figure-source-text` bilingual block;
+- mobile: stack the complete figure, panel cards and source text in that order.
 
 Do not place images in panel cards or outside figure groups. Do not use panel crops, repeated figure copies, CSS backgrounds, SVG/object/canvas substitutes or hidden media.
 
 Use this layout baseline or an equivalent with the same behavior:
 
 ```css
-.figure-reader { display:grid; grid-template-columns:minmax(0,42%) minmax(0,58%); gap:20px; align-items:start; }
+.figure-reader { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr); gap:20px; align-items:start; }
+.figure-visual { position:sticky; top:16px; }
 .figure-visual img { display:block; width:100%; height:auto; object-fit:contain; }
+.figure-commentary { display:grid; gap:12px; align-content:start; }
+.figure-source-text { margin-top:18px; }
 .bilingual-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
 .original, .translation { min-width:0; overflow-wrap:anywhere; }
 @media (max-width:900px) {
   .figure-reader, .bilingual-grid { grid-template-columns:1fr; }
+  .figure-visual { position:static; }
 }
 @media print {
   .figure-reader, .bilingual-grid { display:block; }
+  .figure-visual { position:static; }
 }
 ```
 
-Inside a figure's right column, stack Results original, translation and panel explanations vertically. Do not squeeze them into additional narrow columns.
+Do not force the image and text to equal heights. Do not clip long text, use fixed-height or scrollable commentary boxes, reduce font size, or repeat the image. Moving the bilingual Results passage below the row and keeping panel cards concise is the balancing mechanism.
 
-Section 7 must contain one method card per manifest method. Each method must contain a non-empty, manifest-backed parameter-item list. Figure sections contain one figure card and its nested panel cards. Text sections contain one bilingual text card per manifest unit. Table sections contain one table card per manifest table. Follow `report-manifest.md` exactly.
+Panel cards must contain exactly two `data-field` elements. `how-to-read` explains the actual visual encoding and reading order; `panel-conclusion` gives the direct result and evidence-permitted conclusion. Put methods, software, parameters, thresholds, bias, clinical implications and reproduction details in their dedicated sections, not in panel cards.
+
+Section 7 must contain one method card per manifest method. Each method must contain a non-empty, manifest-backed parameter-item list whose visible content includes both the Methods source and figure-legend source. Figure sections contain one figure card, its compact panel cards and the full-width mapped Results block. Text sections contain one bilingual text card per manifest unit. Table sections contain one table card per manifest table. Follow `report-manifest.md` exactly.
 
 ## Markdown Ledger
 
@@ -113,8 +121,8 @@ applications and output locations in the visible analysis-item list.
 
 ### Method and Parameter Ledger
 
-| Method | Parameter item | Paper value | Software/version/function | Meaning/effect of change | Threshold source | Evidence state | Source location | Reproduction decision |
-|---|---|---|---|---|---|---|---|---|
+| Method | Parameter item | Paper value | Software/version/function | Methods source | Figure-legend source | Meaning/effect of change | Threshold source | Evidence state | Reproduction decision |
+|---|---|---|---|---|---|---|---|---|---|
 
 ### Cohort and Variable Ledger
 
@@ -137,9 +145,10 @@ Do not estimate time, person-days, personnel, compute cost, difficulty, user cap
 
 - The complete Abstract and Discussion, every conclusion-bearing Results unit and the formal/explicit Conclusion are present as original text plus Chinese translation.
 - Every figure-linked Results unit is inside the correct figure group.
-- Every labeled or visually distinct panel has a separate explanation inside its parent figure group.
+- Every labeled or visually distinct panel has exactly `how-to-read` and `panel-conclusion`, with no extra panel fields.
+- Every figure-linked Results unit is a full-width bilingual block below the figure comparison row, not in the image/panel row.
 - Every numbered figure has exactly one complete embedded image; panel cards and nonfigure areas contain no images.
-- Every method and every reported or missing-to-reproduce parameter item has a source or specific `NR`.
+- Every method parameter records a Methods source and a figure-legend source or a specific `NR`, and source conflicts remain visible.
 - Eligibility, time zero/windows, variable definitions, missingness, model specification, validation and sensitivity analysis are audited.
 - Facts precede consistency checks and evaluation.
 - Discussion citations are verified when possible and otherwise marked `Unverified`.
