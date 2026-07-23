@@ -1,4 +1,4 @@
 interface:
   display_name: "Biomedical Paper Reader"
-  short_description: "Deep clinical paper reading with figures and methods"
-  default_prompt: "Use $biomedical-paper-reader to deeply read this clinical paper and generate a self-contained HTML report plus a methods and workload ledger."
+  short_description: "Bilingual whole-figure clinical paper teaching"
+  default_prompt: "Use $biomedical-paper-reader to deeply read this clinical paper as a bilingual whole-figure report with every panel, method, parameter, and clinical inference taught in place."

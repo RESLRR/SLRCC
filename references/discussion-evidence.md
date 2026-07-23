@@ -11,12 +11,16 @@
 
 ## Discussion Argument Units
 
-Analyze paragraphs or stable argument units rather than relying on PDF paragraph extraction.
+First transcribe and translate the complete Discussion in source order. Split it only at real paragraph boundaries or stable argument units that preserve the author's reasoning. For every unit, show exact original text and faithful Chinese translation before teaching or critique. Preserve hedges, negation, effect direction, event/effect estimates, causal or predictive wording, clinical qualifiers and citation markers.
+
+Analyze paragraphs or stable argument units rather than trusting PDF paragraph extraction blindly. Verify boundaries against the rendered source.
 
 | Function | Author claim | Evidence from this paper | External evidence | Speculation | Evaluation |
 |---|---|---|---|---|---|
 
 Explain the main-findings summary, comparisons with prior work, concordant and conflicting evidence, mechanisms, direct evidence versus speculation, clinical implications, claimed strengths/limitations, omitted limitations, generalizability, future work, consistency with Results, and causal/predictive/clinical overstatement.
+
+For every author claim, link to the exact result, figure, table, supplement or external citation supporting it. Mark absent links `Inferred`, `Unverified` or unsupported. Do not let an argument-map summary replace required original text and translation.
 
 End with a plain-language answer: why do the authors think the result occurred, and which explanations are supported versus speculative?
 
@@ -61,4 +65,3 @@ Recommend concrete improvements to cohort construction, time zero/windows, varia
 ## Qualitative Conclusion
 
 Do not score. State which conclusions are credible, require caution, or are unsupported; strongest evidence; weakest link; question-design alignment; method suitability; result stability; reproducibility; learning value; three best lessons; and three main warnings.
-

@@ -18,11 +18,17 @@ Extract analyses in actual execution order:
 
 Never infer unreported versions, functions, seeds, tuning ranges, or defaults.
 
+Before writing HTML, inventory each distinct operation that constructs the cohort, defines exposure/outcome/predictors, handles missingness, transforms data, selects features, estimates effects, predicts outcomes, validates models, or tests robustness. Give each operation a method manifest ID and a complete method card using `report-manifest.md`. A compressed summary table does not replace the cards.
+
+Within every method, create a separate manifest-backed parameter item for each eligibility rule, exclusion cutoff, time window, variable definition, database field/code/ITEMID, aggregation or deduplication rule, missingness decision, software version, function option, model term, adjustment variable, tuning choice, decision threshold, seed, validation setting and sensitivity-analysis setting. Add a specific `NR` item for any necessary but unreported setting. Do not combine unrelated settings into one item or let the parameter list be empty.
+
 ## Threshold Audit
 
 Classify each threshold as guideline/prior literature, prespecified protocol, data-driven, ROC/Youden, quantile, software default, author judgment, or `NR`.
 
 Explain why it was used, whether it was selected on the full dataset or training data, how alternative thresholds could change the result, whether continuous information was lost, and whether sensitivity analysis was performed.
+
+For each parameter item, state the reported value, exact source, meaning, effect of changing it, customary methodological context, whether it could induce leakage or optimism, and the reproduction decision. Keep reported facts, customary practice and suggested reproduction choices separate.
 
 ## Embedded Teaching
 
@@ -37,6 +43,8 @@ Teach a concept where it first appears in Methods, Results, a figure, a table, t
 - whether its use here is defensible.
 
 Later occurrences should link back or briefly remind, not repeat a long lesson.
+
+Keep paper facts, customary methodology, and reproduction examples visibly separate. Teaching must be generated from the method actually used in this paper. Do not insert a predefined lesson merely because a familiar method name appears.
 
 ## General Checks
 
@@ -75,4 +83,3 @@ Check protocol/registration, search coverage, screening, duplicate extraction, r
 ## Reporting Guidance
 
 Apply only relevant guidance: STROBE, RECORD, TRIPOD/TRIPOD+AI, PROBAST/PROBAST+AI, STARD, QUADAS-2, CONSORT, ROBINS-I, or PRISMA. Use these as audit aids, not automatic verdict generators.
-
