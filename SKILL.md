@@ -32,9 +32,9 @@ Read these files before analysis:
 - Inventory the main paper, supplementary methods, supplementary figures/tables, protocol, code, and corrections.
 - Render or inspect PDF pages visually; do not rely on extracted text for figures or complex tables.
 - Extract reported facts without evaluating study quality.
-- Use the evidence states internally as defined in `references/clinical-core.md`, but do not show status tokens such as `Reported:` or `NR:` as prominent reader-facing labels. State missing or uncertain information in natural Chinese.
+- Use evidence states only in the temporary manifest and validation logic. Never show `Reported`, `NR`, `Unclear`, `Unverified`, `N/A`, or Chinese equivalents as reader-facing badges, prefixes, table cells, or headings. Replace each status with the three-part evidence explanation defined in `references/clinical-core.md`.
 - Transcribe the complete Abstract, every conclusion-bearing Results passage, the complete Discussion, and the formal Conclusion or explicit concluding passage. Preserve source order and page/section/paragraph locators before translating or evaluating.
-- Extract method settings and parameter values independently from Methods and the applicable figure legend. Record both sources, including a specific `NR` when either source is silent or inapplicable, before reconciling them.
+- Extract method settings and parameter values independently from Methods, supplementary methods, and the applicable figure legend. Record `NR` only when a source should report the item but is silent; record `NotApplicable` when that source is not expected to report it. Reconcile the sources before drafting reader-facing prose.
 
 ### Pass 2: Consistency Check
 
@@ -84,7 +84,7 @@ Subagents do not decide the final verdict. The main agent must reopen the source
 - Do not invent missing methods, thresholds, versions, packages, citations, or results.
 - Locate important claims by page, section, figure/table, or supplement identifier.
 - When external lookup is available, verify bibliographic metadata and whether high-value Discussion citations support the claim for which they were cited.
-- Mark unverified citations `Unverified` rather than assuming they are valid.
+- Keep unverified citations marked `Unverified` internally; tell the reader which databases or sources were checked, what remains unchecked, and how that limits the citation critique.
 - Do not generate research topics or numeric paper scores.
 - Do not merge main or supplementary panels, use grouped panel identifiers, or replace method cards with a compressed methods table.
 - Do not crop or embed individual panel images. Separate panel explanation does not mean a separate image.

@@ -35,7 +35,7 @@ Build the manifest from a first pass over the rendered paper and supplement, not
       "name": "Primary outcome model",
       "source": "Methods: Statistical analysis",
       "parameter_items": [
-        {"id": "primary-model-time-zero", "name": "time zero", "category": "time-axis-window", "methods_state": "Reported", "methods_source": "Methods, Study population", "legend_state": "NR", "legend_source": "No applicable figure-legend statement", "state": "Reported"},
+        {"id": "primary-model-time-zero", "name": "time zero", "category": "time-axis-window", "methods_state": "Reported", "methods_source": "Methods, Study population", "legend_state": "NotApplicable", "legend_source": "No applicable figure-legend statement", "state": "Reported"},
         {"id": "primary-model-adjustment", "name": "adjustment set", "category": "model-specification", "methods_state": "Reported", "methods_source": "Methods, Statistical analysis", "legend_state": "Reported", "legend_source": "Figure 2 legend", "state": "Reported"},
         {"id": "primary-model-missingness", "name": "missing-data rule", "category": "missing-data", "methods_state": "NR", "methods_source": "Not reported in Methods", "legend_state": "NR", "legend_source": "Not reported in the applicable legend", "state": "NR"}
       ]
@@ -46,9 +46,9 @@ Build the manifest from a first pass over the rendered paper and supplement, not
 
 Inventory every numbered main and supplementary figure; every labeled or visually distinct panel with its `figure_id`; every main and supplementary table; and every operation that constructs the cohort, fixes time zero/windows, defines variables, handles missingness, transforms data, selects predictors, estimates effects, predicts outcomes, validates results, or tests robustness.
 
-For every method, inventory each reported or required-to-reproduce setting as a separate `parameter_items` entry. Give every item `methods_state`, `methods_source`, `legend_state`, and `legend_source`. Keep states as manifest metadata; source strings use plain locators or natural-language absence statements without visible status prefixes. Never leave the parameter list empty.
+For every method, inventory each reported or required-to-reproduce setting as a separate `parameter_items` entry. Give every item `methods_state`, `methods_source`, `legend_state`, and `legend_source`. Allowed internal states include `Reported`, `Derived`, `Inferred`, `NR`, `NotApplicable`, `Unclear`, and `Unverified`. Use `NR` only for a silent source that should report the item; use `NotApplicable` when that source is not expected to contain it. Never leave the parameter list empty.
 
-Set `study_profile.tags` from the actual paper. Allowed tags are `observational`, `mimic-eicu`, `prediction-ml`, `causal-inference`, `survival`, `diagnostic`, `longitudinal`, `rct`, and `meta-analysis`. The profile drives required parameter categories; a required but inapplicable or unreported setting still needs a specific `NR` item explaining why.
+Set `study_profile.tags` from the actual paper. Allowed tags are `observational`, `mimic-eicu`, `prediction-ml`, `causal-inference`, `survival`, `diagnostic`, `longitudinal`, `rct`, and `meta-analysis`. The profile drives required parameter categories; a required but unreported setting needs an `NR` item, while a genuinely inapplicable source uses `NotApplicable`.
 
 Required categories for every clinical paper: `cohort-eligibility`, `time-axis-window`, `variable-definition`, `missing-data`, `software-version`, `model-specification`, and `validation-sensitivity`.
 
@@ -133,7 +133,7 @@ For non-result text cards, add class `bilingual` and place original and translat
 
 Transcribe the paper rather than paraphrasing it. Translate the complete unit, preserving hedges, negation, effect direction, causal or predictive wording, event counts, effect sizes, confidence intervals, P values, units, thresholds, abbreviations, and citation markers. Do not translate association as causation or statistical significance as clinical usefulness.
 
-Each required field must occur exactly once and remain visible. Original and translation must not be identical. Describe absent or unreadable text naturally without visible evidence-state prefixes.
+Each required field must occur exactly once and remain visible. Original and translation must not be identical. When source text is absent or unreadable, state the locations checked, what is unavailable, and the resulting interpretation limit; never substitute a visible status code.
 
 ## Method Cards
 
@@ -151,9 +151,16 @@ Create exactly one card per method:
   <div data-field="software">...</div>
   <div data-field="methods-legend-crosscheck">...</div>
   <div data-field="parameters-thresholds">
-    <div data-parameter-id="primary-model-time-zero">Time zero: ... Methods source: Methods, Study population. Figure-legend source: No applicable figure-legend statement. ...</div>
-    <div data-parameter-id="primary-model-adjustment">Adjustment set: ... Methods source: Methods, Statistical analysis. Figure-legend source: Figure 2 legend. ...</div>
-    <div data-parameter-id="primary-model-missingness">Missing-data rule: the authors did not report this in Methods or the applicable legend. ...</div>
+    <div data-parameter-id="primary-model-time-zero">
+      <div data-evidence-part="author-statement"><strong>作者怎么做/文章写了什么：</strong>The authors defined ICU admission as time zero for the primary model.</div>
+      <div data-evidence-part="source-check"><strong>证据在哪里：</strong>Methods source: Methods, Study population. Figure-legend source: No applicable figure-legend statement, because the cohort time origin is not a figure-specific display setting.</div>
+      <div data-evidence-part="meaning-impact"><strong>这意味着什么：</strong>This fixes when follow-up begins and is sufficient to reproduce the time origin; absence from the legend is not missing reporting.</div>
+    </div>
+    <div data-parameter-id="primary-model-missingness">
+      <div data-evidence-part="author-statement"><strong>作者怎么做/文章写了什么：</strong>The authors did not describe how missing covariate values were handled.</div>
+      <div data-evidence-part="source-check"><strong>证据在哪里：</strong>Methods source: Not reported in Methods. Figure-legend source: Not reported in the applicable legend. The supplementary methods were also checked and contained no imputation or complete-case rule.</div>
+      <div data-evidence-part="meaning-impact"><strong>这意味着什么：</strong>The analyzed sample and coefficient estimates cannot be reproduced exactly, and selection bias cannot be fully judged; this reporting gap alone does not prove that the estimates are invalid.</div>
+    </div>
   </div>
   <div data-field="missing-data">...</div>
   <div data-field="assumptions-diagnostics">...</div>
@@ -165,9 +172,9 @@ Create exactly one card per method:
 </section>
 ```
 
-Every parameter item must occur exactly once, visibly, in manifest order inside `parameters-thresholds`, include the exact manifest `methods_source` and `legend_source`, paper value, meaning, effect of changing it, customary context and reproduction decision, and avoid visible evidence-state prefixes.
+Every parameter item must occur exactly once, visibly, in manifest order inside `parameters-thresholds`. It must contain exactly one `author-statement`, one `source-check`, and one `meaning-impact`. `source-check` must include the exact manifest `methods_source` and `legend_source`. Do not show evidence-state codes or translated status labels anywhere in the visible item.
 
-State the method's role; design/input and analysis unit; eligibility, time zero and windows; operational definitions/codes; ordered operation chain; exact model, adjustment set, estimand or prediction target; software/package/function/version; Methods鈥搇egend agreement/conflict; missingness; assumptions/diagnostics; validation and sensitivity analyses; output; customary context; missing details and consequences; and concrete reproduction steps.
+State the method's role; design/input and analysis unit; eligibility, time zero and windows; operational definitions/codes; ordered operation chain; exact model, adjustment set, estimand or prediction target; software/package/function/version; Methods-legend agreement/conflict; missingness; assumptions/diagnostics; validation and sensitivity analyses; output; customary context; missing details and consequences; and concrete reproduction steps.
 
 For MIMIC/eICU, include the reported database version, identifiers, tables, fields, ITEMIDs/codes, joins, first-stay/deduplication logic, SQL/cohort logic, measurement windows, aggregation, units and outlier handling. For prediction, include target, prediction time, feature window, horizon, split, preprocessing, feature selection, tuning, calibration and external validation. For causal analysis, include treatment strategies, comparator, estimand, time zero, confounder rationale, propensity implementation, balance/overlap and censoring. Apply only what the paper actually did.
 

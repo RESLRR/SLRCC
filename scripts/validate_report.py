@@ -96,13 +96,23 @@ TEXT_LENGTH_FLOORS = {
 
 EVIDENCE_FIELDS: dict[str, set[str]] = {}
 
-EVIDENCE_STATES = ("Reported", "Derived", "Inferred", "NR", "Unclear", "Unverified")
+EVIDENCE_STATES = ("Reported", "Derived", "Inferred", "NR", "NotApplicable", "Unclear", "Unverified")
 EVIDENCE_PREFIX_RE = re.compile(
     r"^\s*(?:Reported|Derived|Inferred|NR|Unclear|Unverified)\s*:", re.I
 )
 VISIBLE_STATUS_PREFIX_RE = re.compile(
-    r"^\s*(?:Reported|Derived|Inferred|NR|Unclear|Unverified)\s*:", re.I
+    r"(?:^|[\s;\uff1b\u3002\uff01\uff1f(\uff08])"
+    r"(?:(?:Reported|Derived|Inferred|NotApplicable|Unclear|Unverified)\s*[:\uff1a]|"
+    r"(?:NR|N/?A)(?:\s*[:\uff1a]|\b)|"
+    r"(?:\u5df2\u62a5\u544a|\u53ef\u63a8\u5bfc|\u63a8\u65ad|\u672a\u62a5\u544a|"
+    r"\u4e0d\u9002\u7528|\u4e0d\u6e05\u695a|\u4e0d\u660e\u786e|\u672a\u9a8c\u8bc1)\s*[:\uff1a])",
+    re.I,
 )
+PARAMETER_EVIDENCE_PARTS = {
+    "author-statement": 20,
+    "source-check": 30,
+    "meaning-impact": 30,
+}
 UNIQUE_FIELDS = {
     "panels": {"panel-conclusion", "method-used", "settings-parameters"},
     "tables": {
@@ -183,8 +193,12 @@ WORKLOAD_KEYS = (
 FORBIDDEN_WORKLOAD_PATTERNS = (
     re.compile(r"\b(?:estimated\s+time|time\s+required|person[- ]?days?|difficulty\s+(?:rating|level)|"
                r"(?:compute|computational)\s+cost|cost\s+estimate|feasibility\s+(?:rating|assessment|estimate))\b", re.I),
-    re.compile(r"(?:预计[^\n]{0,12}(?:耗时|小时|天|周|月)|耗时|工期|人日|难度(?:评级|等级|评估)|"
-               r"(?:计算|算力|复现)成本|费用估算|可行性(?:评分|评级|评估|判断))"),
+    re.compile(
+        r"(?:\u9884\u8ba1[^\n]{0,12}(?:\u8017\u65f6|\u5c0f\u65f6|\u5929|\u5468|\u6708)|"
+        r"\u8017\u65f6|\u5de5\u671f|\u4eba\u65e5|\u96be\u5ea6(?:\u8bc4\u7ea7|\u7b49\u7ea7|\u8bc4\u4f30)|"
+        r"(?:\u8ba1\u7b97|\u7b97\u529b|\u590d\u73b0)\u6210\u672c|\u8d39\u7528\u4f30\u7b97|"
+        r"\u53ef\u884c\u6027(?:\u8bc4\u5206|\u8bc4\u7ea7|\u8bc4\u4f30|\u5224\u65ad))"
+    ),
 )
 
 
@@ -217,6 +231,7 @@ class StructuredReportParser(HTMLParser):
         self.active_card: dict[str, Any] | None = None
         self.active_field: str | None = None
         self.active_parameter: dict[str, Any] | None = None
+        self.active_evidence_part: str | None = None
         self.current_figure: str | None = None
         self.effective_hidden = False
         self.class_context: set[str] = set()
@@ -229,6 +244,7 @@ class StructuredReportParser(HTMLParser):
                 dict[str, Any] | None,
                 str | None,
                 dict[str, Any] | None,
+                str | None,
                 str | None,
                 bool,
                 set[str],
@@ -252,6 +268,7 @@ class StructuredReportParser(HTMLParser):
                 self.active_card,
                 self.active_field,
                 self.active_parameter,
+                self.active_evidence_part,
                 self.current_figure,
                 self.effective_hidden,
                 set(self.class_context),
@@ -325,9 +342,24 @@ class StructuredReportParser(HTMLParser):
                     "field": self.active_field,
                     "hidden": tag_effective_hidden,
                     "text": [],
+                    "parts": {},
+                    "part_counts": Counter(),
+                    "hidden_parts": set(),
                 }
                 self.active_card["parameter_items"].append(parameter)
                 self.active_parameter = parameter
+
+            if self.active_parameter is not None and "data-evidence-part" in attr_map:
+                part = attr_map["data-evidence-part"].strip()
+                self.active_evidence_part = part
+                self.active_parameter["parts"].setdefault(part, [])
+                self.active_parameter["part_counts"][part] += 1
+                if tag_effective_hidden:
+                    self.active_parameter["hidden_parts"].add(part)
+
+            if self.active_parameter is not None and self.active_evidence_part is not None:
+                if tag_effective_hidden:
+                    self.active_parameter["hidden_parts"].add(self.active_evidence_part)
 
         if tag.lower() == "img":
             if self.current_figure:
@@ -382,6 +414,7 @@ class StructuredReportParser(HTMLParser):
                 previous_card,
                 previous_field,
                 previous_parameter,
+                previous_evidence_part,
                 previous_figure,
                 previous_hidden,
                 previous_classes,
@@ -389,6 +422,7 @@ class StructuredReportParser(HTMLParser):
             self.active_card = previous_card
             self.active_field = previous_field
             self.active_parameter = previous_parameter
+            self.active_evidence_part = previous_evidence_part
             self.current_figure = previous_figure
             self.effective_hidden = previous_hidden
             self.class_context = previous_classes
@@ -403,6 +437,8 @@ class StructuredReportParser(HTMLParser):
         self.active_card["fields"][self.active_field].append(data)
         if self.active_parameter is not None:
             self.active_parameter["text"].append(data)
+        if self.active_parameter is not None and self.active_evidence_part is not None:
+            self.active_parameter["parts"][self.active_evidence_part].append(data)
 
 
 def load_manifest(path: Path) -> dict[str, Any]:
@@ -771,7 +807,7 @@ def validate_field(
             f"{kind}/{item_id}/{field}: start with a canonical evidence state "
             f"({', '.join(EVIDENCE_STATES)})"
         )
-    if VISIBLE_STATUS_PREFIX_RE.match(text):
+    if VISIBLE_STATUS_PREFIX_RE.search(text):
         errors.append(
             f"{kind}/{item_id}/{field}: do not expose evidence-state prefixes in reader text"
         )
@@ -1025,13 +1061,43 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
                 errors.append(
                     f"methods/{method_id}/{parameter_id}: hidden parameter item is forbidden"
                 )
+            expected_parts = set(PARAMETER_EVIDENCE_PARTS)
+            actual_parts = set(parameter["parts"])
+            if actual_parts != expected_parts:
+                errors.append(
+                    f"methods/{method_id}/{parameter_id}: evidence explanation parts mismatch; "
+                    f"expected {sorted(expected_parts)}, found {sorted(actual_parts)}"
+                )
+            for part, minimum in PARAMETER_EVIDENCE_PARTS.items():
+                count = parameter["part_counts"][part]
+                part_text = normalize_text(" ".join(parameter["parts"].get(part, [])))
+                if count != 1:
+                    errors.append(
+                        f"methods/{method_id}/{parameter_id}/{part}: expected exactly one "
+                        f"evidence explanation part, found {count}"
+                    )
+                if part in parameter["hidden_parts"]:
+                    errors.append(
+                        f"methods/{method_id}/{parameter_id}/{part}: hidden evidence "
+                        "explanation is forbidden"
+                    )
+                if len(part_text) < minimum:
+                    errors.append(
+                        f"methods/{method_id}/{parameter_id}/{part}: explanation is too brief "
+                        f"({len(part_text)} chars; minimum {minimum})"
+                    )
+                if VISIBLE_STATUS_PREFIX_RE.search(part_text):
+                    errors.append(
+                        f"methods/{method_id}/{parameter_id}/{part}: do not expose "
+                        "evidence-state labels; explain the evidence instead"
+                    )
             value = normalize_text(" ".join(parameter["text"]))
             if len(value) < 30:
                 errors.append(
                     f"methods/{method_id}/{parameter_id}: parameter item is too brief "
                     f"({len(value)} chars; minimum 30)"
                 )
-            if VISIBLE_STATUS_PREFIX_RE.match(value):
+            if VISIBLE_STATUS_PREFIX_RE.search(value):
                 errors.append(
                     f"methods/{method_id}/{parameter_id}: do not expose evidence-state prefixes"
                 )
@@ -1040,9 +1106,12 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
                 ("legend_source", "figure-legend source"),
             ):
                 expected_source = normalize_text(expected_by_id[parameter_id][source_key])
-                if expected_source.casefold() not in value.casefold():
+                source_text = normalize_text(
+                    " ".join(parameter["parts"].get("source-check", []))
+                )
+                if expected_source.casefold() not in source_text.casefold():
                     errors.append(
-                        f"methods/{method_id}/{parameter_id}: visible content must include "
+                        f"methods/{method_id}/{parameter_id}: source-check must include "
                         f"the manifest {label}: {expected_source!r}"
                     )
 

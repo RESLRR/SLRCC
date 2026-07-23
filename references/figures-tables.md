@@ -2,7 +2,7 @@
 
 ## Visual Verification
 
-Render and inspect the source. Extract each numbered figure as one readable image that preserves all panels, labels, axes, legends, units, annotations, risk tables and confidence bands. Mark unreadable details `Unclear`; do not reconstruct them from the caption. Never create panel crops, duplicate images, CSS backgrounds or substitute media. Do not add overlay labels, arrows, boxes, highlights or numbered callouts to the source figure; use the author's existing panel labels and explain them in the right column.
+Render and inspect the source. Extract each numbered figure as one readable image that preserves all panels, labels, axes, legends, units, annotations, risk tables and confidence bands. If a detail is unreadable, state what region was inspected, what remains unreadable, and which conclusion or parameter therefore cannot be confirmed; do not show an `Unclear` label or reconstruct it from the caption. Never create panel crops, duplicate images, CSS backgrounds or substitute media. Do not add overlay labels, arrows, boxes, highlights or numbered callouts to the source figure; use the author's existing panel labels and explain them in the right column.
 
 ## Sticky Figure Reader
 
@@ -24,7 +24,7 @@ Every panel card is a plain text card and contains exactly:
 - `method-used`: name the analysis or statistical method used for this panel and briefly state what it produced here.
 - `settings-parameters`: list only the applicable settings or parameters, such as thresholds, adjustment set, sample/test details, software/version or figure-specific options supported by Methods, supplementary methods and the corresponding legend.
 
-Do not add generic chart-reading tutorials, bias essays, clinical extrapolation, logic-chain commentary or reproduction instructions. Cross-check Methods, supplementary methods and the applicable legend. When a value is missing, say naturally which sources were checked and what the authors did not report; never infer a default.
+Do not add generic chart-reading tutorials, bias essays, clinical extrapolation, logic-chain commentary or reproduction instructions. Cross-check Methods, supplementary methods and the applicable legend. For missing, conflicting or inapplicable settings, use the three-part evidence explanation from `clinical-core.md`; never infer a default or replace the explanation with a status label.
 
 Keep all three fields concise and panel-specific. Link method/parameter statements to the fuller method card and manifest parameter IDs. Do not reuse boilerplate across panels.
 

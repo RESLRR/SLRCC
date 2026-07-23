@@ -1,4 +1,4 @@
 interface:
   display_name: "Biomedical Paper Reader"
   short_description: "Sticky whole-figure bilingual clinical reader"
-  default_prompt: "Use $biomedical-paper-reader to keep each unmodified whole figure sticky on the left while the right column shows the exact mapped Results paragraphs with complete Chinese translations, followed by each panel's conclusion, method, settings, and parameters."
+  default_prompt: "Use $biomedical-paper-reader to create a sticky whole-figure bilingual clinical reader and explain every method parameter as what the authors did, where the evidence is, and what it means, without reader-facing Reported/NR labels."

@@ -29,7 +29,7 @@ PARAMETER_ITEMS = [
         "category": category,
         "methods_state": "Reported",
         "methods_source": "Methods, Statistical analysis",
-        "legend_state": "NR",
+        "legend_state": "NotApplicable",
         "legend_source": "No applicable figure-legend statement",
         "state": "Reported",
     }
@@ -145,10 +145,10 @@ def valid_html(extra_panel: str = "") -> str:
         if name == "parameters-thresholds":
             markers = "".join(
                 f'<div data-parameter-id="{item["id"]}">'
-                f'{item["name"]}: value meaning effect and reproduction decision. '
-                f'Methods source: {item["methods_source"]}. '
-                f'Figure-legend source: {item["legend_source"]}.'
-                "</div>"
+                f'<div data-evidence-part="author-statement"><strong>作者怎么做/文章写了什么：</strong>{item["name"]}采用文中给出的具体设置，明确说明该参数在本分析中的作用。</div>'
+                f'<div data-evidence-part="source-check"><strong>证据在哪里：</strong>Methods来源为{item["methods_source"]}；图注来源为{item["legend_source"]}。</div>'
+                '<div data-evidence-part="meaning-impact"><strong>这意味着什么：</strong>该设置会影响分析结果的解释；复现时应按原文执行，若信息缺失则说明无法完全复现，但不据此单独否定结果。</div>'
+                '</div>'
                 for item in PARAMETER_ITEMS
             )
             method_parts.append(
@@ -499,14 +499,41 @@ def main() -> int:
             raise AssertionError(f"Fake-parameter negative test failed: {fake_parameter_errors}")
 
         missing_methods_source = valid_html().replace(
-            f'Methods source: {PARAMETER_ITEMS[0]["methods_source"]}.',
-            "Methods source omitted.",
+            f'Methods\u6765\u6e90\u4e3a{PARAMETER_ITEMS[0]["methods_source"]}\uff1b',
+            "Methods\u6765\u6e90\u88ab\u7701\u7565\uff1b",
             1,
         )
         html_path.write_text(missing_methods_source, encoding="utf-8")
         source_errors = validate_report(manifest_path, html_path, ledger_path)
-        if not any("manifest Methods source" in error for error in source_errors):
+        if not any("source-check must include the manifest Methods source" in error for error in source_errors):
             raise AssertionError(f"Methods-source negative test failed: {source_errors}")
+
+        missing_explanation_part = valid_html().replace(
+            '<div data-evidence-part="meaning-impact"><strong>\u8fd9\u610f\u5473\u7740\u4ec0\u4e48\uff1a</strong>\u8be5\u8bbe\u7f6e\u4f1a\u5f71\u54cd\u5206\u6790\u7ed3\u679c\u7684\u89e3\u91ca\uff1b\u590d\u73b0\u65f6\u5e94\u6309\u539f\u6587\u6267\u884c\uff0c\u82e5\u4fe1\u606f\u7f3a\u5931\u5219\u8bf4\u660e\u65e0\u6cd5\u5b8c\u5168\u590d\u73b0\uff0c\u4f46\u4e0d\u636e\u6b64\u5355\u72ec\u5426\u5b9a\u7ed3\u679c\u3002</div>',
+            "",
+            1,
+        )
+        html_path.write_text(missing_explanation_part, encoding="utf-8")
+        explanation_errors = validate_report(manifest_path, html_path, ledger_path)
+        if not any("evidence explanation parts mismatch" in error for error in explanation_errors):
+            raise AssertionError(
+                f"Evidence-explanation negative test failed: {explanation_errors}"
+            )
+
+        chinese_status = valid_html().replace(
+            '<div data-evidence-part="author-statement">',
+            '<div data-evidence-part="author-statement">\u672a\u62a5\u544a\uff1a',
+            1,
+        )
+        html_path.write_text(chinese_status, encoding="utf-8")
+        chinese_status_errors = validate_report(manifest_path, html_path, ledger_path)
+        if not any(
+            "do not expose evidence-state prefixes" in error
+            for error in chinese_status_errors
+        ):
+            raise AssertionError(
+                f"Chinese-status negative test failed: {chinese_status_errors}"
+            )
 
         duplicate_manifest = json.loads(json.dumps(valid_manifest))
         duplicate_manifest["panels"].append(

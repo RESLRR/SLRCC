@@ -16,13 +16,13 @@ Do not keep a final figure directory. Temporary whole-figure extraction is allow
 
 Use UTF-8, inline CSS, no external fonts/scripts/styles, a table of contents, anchors, return-to-top navigation, print-friendly layout, and responsive figures/tables. Embed all images as data URIs before delivery.
 
-Use restrained status colors:
+Use restrained semantic colors without status-code badges:
 
-- green: directly supported fact;
+- green: directly supported facts explained with their source and meaning;
 - blue: paper-specific teaching;
-- yellow: caution or incomplete reporting;
+- yellow: incomplete reporting explained with checked locations and concrete consequence;
 - red: methodological risk or overclaiming;
-- gray: naturally worded missing, unclear, or unverified information.
+- gray: ambiguity or unverified material explained with its unresolved impact.
 
 Required sections:
 
@@ -50,7 +50,17 @@ Required sections:
 - Translate every required unit completely. Do not replace original text with a paraphrase, omit difficult sentences, strengthen association into causation, or turn model performance into clinical usefulness.
 - Separate original, translation, teaching and evaluation visually.
 - Cover the complete Abstract and Discussion, every conclusion-bearing Results unit, and the formal Conclusion or explicit concluding passage.
-- Describe absent or unreadable source text naturally; do not expose evidence-state tokens as headings.
+- Never show evidence-state codes or translated labels. For absent, unreadable, conflicting, derived, inferred, or unverified content, state what the paper says, where the evidence was checked, and what the limitation means.
+
+### Evidence Explanation Cards
+
+Render each method parameter as one compact card with three visibly named rows:
+
+- `作者怎么做/文章写了什么` (`data-evidence-part="author-statement"`);
+- `证据在哪里` (`data-evidence-part="source-check"`);
+- `这意味着什么` (`data-evidence-part="meaning-impact"`).
+
+Do not render status chips, abbreviations, evidence-state columns, or isolated labels such as 已报告/未报告/不明确/未验证/不适用. Use yellow or gray backgrounds only as subtle semantic styling around the full explanation, never as a replacement for it.
 
 ### Layout Rules
 
@@ -121,8 +131,8 @@ applications and output locations in the visible analysis-item list.
 
 ### Method and Parameter Ledger
 
-| Method | Parameter item | Paper value | Software/version/function | Methods source | Figure-legend source | Meaning/effect of change | Threshold source | Evidence state | Reproduction decision |
-|---|---|---|---|---|---|---|---|---|---|
+| Method | Parameter item | What the authors did/wrote | Methods and supplement evidence | Figure-legend evidence | Meaning for interpretation | Reproduction consequence/decision |
+|---|---|---|---|---|---|---|
 
 ### Cohort and Variable Ledger
 
@@ -149,10 +159,10 @@ Do not estimate time, person-days, personnel, compute cost, difficulty, user cap
 - Every figure-linked Results unit appears as its source locator, exact original paragraph and complete Chinese translation at the top of the figure commentary column, before every panel card.
 - Every numbered figure has exactly one complete embedded image; panel cards and nonfigure areas contain no images.
 - Whole-figure images preserve the source figure without report-added overlays or callouts.
-- Every method parameter records separate Methods and figure-legend source states internally, while the visible report uses natural language and preserves conflicts.
+- Every method parameter records separate Methods and figure-legend states internally, while the visible report provides `author-statement`, `source-check`, and `meaning-impact` and preserves conflicts.
 - Eligibility, time zero/windows, variable definitions, missingness, model specification, validation and sensitivity analysis are audited.
 - Facts precede consistency checks and evaluation.
-- Discussion citations are verified when possible and otherwise marked `Unverified`.
+- Discussion citations state the sources searched, what was verified, what remains unchecked, and how that affects the critique; no visible `Unverified` badge is used.
 - No research topics, numeric scores or workload-time estimates are produced.
 - Real and packaging-only innovation are separated.
 - HTML opens offline and has no external assets.
@@ -160,4 +170,5 @@ Do not estimate time, person-days, personnel, compute cost, difficulty, user cap
 - The manifest was created before drafting; a second source-first pass reconciled all figures, panels, tables, Methods subsections, conclusion-bearing Results units and Discussion units.
 - `validate_report.py` passed and `finalize_report.py` revalidated before embedding.
 - The Markdown workload inventory exactly matches the manifest and contains no time, difficulty, cost or feasibility estimates.
+- No reader-facing `Reported`, `NR`, `Unclear`, `Unverified`, `N/A`, or translated status labels remain in HTML or Markdown.
 - No unreported information is fabricated.
