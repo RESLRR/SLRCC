@@ -17,6 +17,8 @@
 - `Inferred`: a reasoned interpretation not explicitly reported.
 - `NR`: not reported.
 - `Unclear`: internally inconsistent, ambiguous, or unreadable.
+Keep these states in the temporary manifest and audit logic. In reader-facing prose, replace tokens such as `Reported:`, `NR:`, or `Unclear:` with natural Chinese sentences that state the source and limitation directly.
+
 - `Unverified`: external citation or metadata not independently checked.
 
 Keep factual extraction, teaching explanation, and methodological evaluation visibly separate in the final report.
@@ -62,7 +64,7 @@ Extract database/version, data years, sites, unit of analysis, inclusion/exclusi
 
 Create a time-axis table covering enrollment, time zero, exposure window, feature window, landmark, follow-up start, outcome window, and maximum follow-up. Audit reverse causality, immortal-time or guarantee-time bias, overlapping exposure/outcome windows, and future-information leakage.
 
-For MIMIC/eICU, also extract subject/hospital/ICU-stay identifiers, tables, ITEMIDs, ICD codes, first-stay logic, joins, and SQL/cohort logic when reported. Mark missing implementation details `NR`.
+For MIMIC/eICU, also extract subject/hospital/ICU-stay identifiers, tables, ITEMIDs, ICD codes, first-stay logic, joins, and SQL/cohort logic when reported. Record missing implementation details as `NR` internally, but write ????????? in the reader-facing report.
 
 ## Variables and Data Handling
 

@@ -26,8 +26,9 @@ CARD_ATTRS = {
 REQUIRED_FIELDS = {
     "figures": {},
     "panels": {
-        "how-to-read": 55,
         "panel-conclusion": 35,
+        "method-used": 25,
+        "settings-parameters": 45,
     },
     "tables": {
         "question": 20,
@@ -93,17 +94,17 @@ TEXT_LENGTH_FLOORS = {
     "conclusion": {"original": 20, "translation": 20},
 }
 
-EVIDENCE_FIELDS = {
-    "tables": {"reported-method"},
-    "methods": {"software", "parameters-thresholds"},
-}
+EVIDENCE_FIELDS: dict[str, set[str]] = {}
 
 EVIDENCE_STATES = ("Reported", "Derived", "Inferred", "NR", "Unclear", "Unverified")
 EVIDENCE_PREFIX_RE = re.compile(
     r"^\s*(?:Reported|Derived|Inferred|NR|Unclear|Unverified)\s*:", re.I
 )
+VISIBLE_STATUS_PREFIX_RE = re.compile(
+    r"^\s*(?:Reported|Derived|Inferred|NR|Unclear|Unverified)\s*:", re.I
+)
 UNIQUE_FIELDS = {
-    "panels": {"how-to-read", "panel-conclusion"},
+    "panels": {"panel-conclusion", "method-used", "settings-parameters"},
     "tables": {
         "question", "key-results", "effect-interpretation", "clinical-meaning",
         "bias-limitations", "logic-connection", "reproduction-needs"
@@ -113,13 +114,14 @@ UNIQUE_FIELDS = {
         "missing-risks", "reproduction-steps"
     },
 }
-NO_REUSED_SENTENCE_FIELDS = {"how-to-read", "panel-conclusion"}
+NO_REUSED_SENTENCE_FIELDS = {"panel-conclusion", "method-used", "settings-parameters"}
 MIN_REUSED_SENTENCE_LENGTH = 32
 SIMILARITY_LIMITS = {
-    "how-to-read": 0.90,
     "panel-conclusion": 0.90,
+    "method-used": 0.95,
+    "settings-parameters": 0.90,
 }
-PANEL_FIELD_MAXIMUMS = {"how-to-read": 500, "panel-conclusion": 350}
+PANEL_FIELD_MAXIMUMS = {"panel-conclusion": 350, "method-used": 450, "settings-parameters": 900}
 BANNED_PANEL_PHRASES = (
     "\u4e0d\u518d\u91cd\u590d",
     "\u800c\u662f\u6bd4\u8f83\u672c\u9762\u677f\u6539\u53d8\u7684\u8f93\u5165\u4e0e\u7ed3\u8bba",
@@ -490,7 +492,9 @@ def load_manifest(path: Path) -> dict[str, Any]:
                         "name",
                         "category",
                         "methods_source",
+                        "methods_state",
                         "legend_source",
+                        "legend_state",
                         "state",
                     ):
                         value = item.get(key)
@@ -505,11 +509,11 @@ def load_manifest(path: Path) -> dict[str, Any]:
                             f"Manifest parameter {cleaned_item['id']} has invalid state "
                             f"{cleaned_item['state']}"
                         )
-                    for source_key in ("methods_source", "legend_source"):
-                        if not EVIDENCE_PREFIX_RE.match(cleaned_item[source_key]):
+                    for state_key in ("methods_state", "legend_state"):
+                        if cleaned_item[state_key] not in EVIDENCE_STATES:
                             raise ValueError(
-                                f"Manifest parameter {cleaned_item['id']}.{source_key} must "
-                                "start with a canonical evidence state"
+                                f"Manifest parameter {cleaned_item['id']}.{state_key} has "
+                                f"invalid state {cleaned_item[state_key]}"
                             )
                     cleaned_items.append(cleaned_item)
                 cleaned["parameter_items"] = cleaned_items
@@ -767,6 +771,10 @@ def validate_field(
             f"{kind}/{item_id}/{field}: start with a canonical evidence state "
             f"({', '.join(EVIDENCE_STATES)})"
         )
+    if VISIBLE_STATUS_PREFIX_RE.match(text):
+        errors.append(
+            f"{kind}/{item_id}/{field}: do not expose evidence-state prefixes in reader text"
+        )
     return errors
 
 
@@ -860,7 +868,7 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
                     field,
                     minimum,
                     card_text(card, field),
-                    field == "source-locator",
+                    False,
                 )
             )
         unexpected_fields = sorted(set(card["fields"]) - set(fields))
@@ -913,7 +921,6 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
                 errors.append(f"figures/{figure_id}: complete image is inside the text column")
         required_classes = {
             "figure-group", "figure-reader", "figure-visual", "figure-commentary",
-            "figure-source-text",
         }
         missing_classes = sorted(required_classes - card["classes"])
         if missing_classes:
@@ -967,21 +974,17 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
         if card["image_count"]:
             errors.append(f"texts/{text_id}: source-text cards must not contain images")
         if expected_parent:
-            if "figure-source-text" not in card["ancestor_classes"]:
-                errors.append(
-                    f"texts/{text_id}: mapped Results card must be in the full-width "
-                    "figure-source-text block below the figure reader"
-                )
-            if {"figure-reader", "figure-visual", "figure-commentary"}.intersection(
+            if not {"figure-reader", "figure-commentary"}.issubset(
                 card["ancestor_classes"]
             ):
                 errors.append(
-                    f"texts/{text_id}: mapped Results card must not be inside the image/text "
-                    "comparison row"
+                    f"texts/{text_id}: mapped Results card must be in the right commentary column"
                 )
-        required_classes = {
-            "text-card", "original", "translation", "bilingual", "bilingual-grid"
-        }
+            if "figure-visual" in card["ancestor_classes"]:
+                errors.append(f"texts/{text_id}: mapped Results card is inside the image column")
+        required_classes = {"text-card", "original", "translation"}
+        if entry["kind"] != "result":
+            required_classes.update({"bilingual", "bilingual-grid"})
         missing_classes = sorted(required_classes - card["classes"])
         if missing_classes:
             errors.append(
@@ -1028,11 +1031,9 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
                     f"methods/{method_id}/{parameter_id}: parameter item is too brief "
                     f"({len(value)} chars; minimum 30)"
                 )
-            state = re.escape(expected_by_id[parameter_id]["state"])
-            if not re.match(rf"^\s*{state}\s*:", value, re.I):
+            if VISIBLE_STATUS_PREFIX_RE.match(value):
                 errors.append(
-                    f"methods/{method_id}/{parameter_id}: content must start with manifest "
-                    f"state {expected_by_id[parameter_id]['state']}:"
+                    f"methods/{method_id}/{parameter_id}: do not expose evidence-state prefixes"
                 )
             for source_key, label in (
                 ("methods_source", "Methods source"),
@@ -1085,6 +1086,21 @@ def validate_cards(manifest: dict[str, Any], parser: StructuredReportParser) -> 
                     f"figures/{figure_id}: complete image must appear before Results/panel cards"
                 )
 
+        result_indices = [
+            card["start_index"]
+            for card in parser.cards["texts"]
+            if card["parent_figure"] == figure_id
+        ]
+        panel_indices = [
+            card["start_index"]
+            for card in parser.cards["panels"]
+            if card["parent_figure"] == figure_id
+        ]
+        if result_indices and panel_indices and max(result_indices) > min(panel_indices):
+            errors.append(
+                f"figures/{figure_id}: mapped Results original/translation must appear "
+                "before all panel cards"
+            )
     for kind, fields in UNIQUE_FIELDS.items():
         for field in fields:
             text_to_ids: dict[str, list[str]] = {}
@@ -1218,11 +1234,13 @@ def validate_media_and_layout(
     ):
         errors.append(".bilingual-grid must define a two-column grid")
 
-    source_text_rule = re.search(
-        r"\.figure-source-text\s*\{([^}]+)\}", css_source, re.I | re.S
+    visual_rule = re.search(
+        r"\.figure-visual\s*\{([^}]+)\}", css_source, re.I | re.S
     )
-    if not source_text_rule:
-        errors.append("Missing required layout CSS: .figure-source-text rule")
+    if not visual_rule or not re.search(
+        r"position\s*:\s*sticky", visual_rule.group(1) if visual_rule else "", re.I
+    ):
+        errors.append(".figure-visual must use position:sticky on desktop")
 
     commentary_rule = re.search(
         r"\.figure-commentary\s*\{([^}]+)\}", css_source, re.I | re.S
@@ -1245,6 +1263,9 @@ def validate_media_and_layout(
             r"grid-template-columns\s*:\s*1fr", responsive, re.I
         ):
             errors.append("Responsive CSS must stack .figure-reader to one column")
+        if not re.search(r"\.figure-visual\s*\{[^}]*position\s*:\s*static", responsive, re.I | re.S):
+            errors.append("Responsive CSS must reset .figure-visual to position:static")
+
     return errors
 
 

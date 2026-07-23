@@ -1,6 +1,6 @@
 ---
 name: biomedical-paper-reader
-description: Deeply read, translate, teach, and audit biomedical research papers, especially clinical studies, MIMIC/eICU database analyses, observational cohorts, survival analyses, causal inference studies, diagnostic studies, prediction models, and clinical machine-learning papers. Use when the user provides a paper PDF, supplement, DOI, or article text and wants Abstract/Results/Discussion/Conclusion original-text translation; a balanced whole-figure reader with each panel limited to how to read it and its conclusion; exact cohort, eligibility, time-axis, variable, method, parameter, threshold, and software extraction cross-checked between Methods and figure legends; citation and reproducibility assessment; or a self-contained HTML report plus a Markdown methods/workload ledger. Route bioinformatics or wet-lab dominant papers to the appropriate separate workflow.
+description: Deeply read, translate, teach, and audit biomedical research papers, especially clinical studies, MIMIC/eICU database analyses, observational cohorts, survival analyses, causal inference studies, diagnostic studies, prediction models, and clinical machine-learning papers. Use when the user provides a paper PDF, supplement, DOI, or article text and wants Abstract/Results/Discussion/Conclusion translation; a sticky whole-figure left and scrolling right-column reader with source text, Chinese translation, panel conclusions, methods, settings, and parameters; exact cohort, threshold, software, and model extraction cross-checked between Methods and figure legends; citation and reproducibility assessment; or a self-contained HTML report plus a Markdown methods/workload ledger. Route bioinformatics or wet-lab dominant papers to the appropriate separate workflow.
 ---
 
 # Biomedical Paper Reader
@@ -32,7 +32,7 @@ Read these files before analysis:
 - Inventory the main paper, supplementary methods, supplementary figures/tables, protocol, code, and corrections.
 - Render or inspect PDF pages visually; do not rely on extracted text for figures or complex tables.
 - Extract reported facts without evaluating study quality.
-- Use the evidence states `Reported`, `Derived`, `Inferred`, `NR`, `Unclear`, and `Unverified` exactly as defined in `references/clinical-core.md`.
+- Use the evidence states internally as defined in `references/clinical-core.md`, but do not show status tokens such as `Reported:` or `NR:` as prominent reader-facing labels. State missing or uncertain information in natural Chinese.
 - Transcribe the complete Abstract, every conclusion-bearing Results passage, the complete Discussion, and the formal Conclusion or explicit concluding passage. Preserve source order and page/section/paragraph locators before translating or evaluating.
 - Extract method settings and parameter values independently from Methods and the applicable figure legend. Record both sources, including a specific `NR` when either source is silent or inapplicable, before reconciling them.
 
@@ -48,17 +48,17 @@ Only after facts are fixed, evaluate bias, confounding, temporality, leakage, ov
 
 - Follow the text-unit and figure-group contracts in `references/report-manifest.md`.
 - Show the complete Abstract as original text and faithful Chinese translation, followed by paper-specific teaching and a claims-to-evidence map.
-- Map each conclusion-bearing Results passage to its main figure when applicable. Put its exact original and translation in a full-width bilingual block below the figure comparison row. Keep genuinely unmapped Results units in source order.
+- Map each conclusion-bearing Results passage to its figure and put exact original text plus Chinese translation at the top of that figure's right column. Keep genuinely unmapped Results units in source order.
 - Cover the complete Discussion in source order with original, translation, author argument, evidence link, clinical implication and valuable-citation critique.
 - Show the formal Conclusion as original and translation. If absent, use the explicit concluding passage and label its source; never invent one.
 - Translate meaning without removing hedges, negation, uncertainty, effect direction, causal/predictive wording, estimates, intervals, P values, units or citation markers.
-- Embed exactly one complete image per numbered figure. Do not create panel crops or repeated figure copies. In the right column, explain A/B/C separately using only `how-to-read` and `panel-conclusion`; keep methods, parameters, bias analysis and reproduction details out of panel cards.
+- Embed exactly one unmodified complete image per numbered figure. Do not add overlay labels, arrows, boxes, highlights or numbered callouts. Keep the figure sticky on the left while the page scrolls through the right column. Put the exact figure-linked Results paragraph and complete Chinese translation before all A/B/C cards. For each panel, provide only the panel conclusion, method used, and applicable method settings/parameters; do not add generic chart-reading lessons, bias essays, clinical extrapolation, logic-chain commentary, or reproduction instructions.
 
 ### Pass 5: Build and Verify Deliverables
 
 - Write the report and ledger to a paper-specific output directory.
 - Before drafting HTML, create the temporary JSON manifest required by `references/report-manifest.md` for every figure, panel, source-text unit, table, distinct clinical method, and method parameter item.
-- Give every manifest item exactly one structured HTML element and complete every required field. Keep panel cards in the figure's compact right column and figure-linked Results cards in the full-width source-text block below it.
+- Give every manifest item exactly one structured HTML element and complete every required field. Put figure-linked Results original/translation and panel cards in the right column, with the whole figure sticky on the left.
 - Use temporary whole-figure files while drafting, but do not create panel crops or retain a final figure directory.
 - After drafting, reopen the rendered paper and supplement and perform the independent source-first coverage pass required by `references/report-manifest.md`. Reconcile source counts/items against both manifest and report.
 - Add the manifest-backed `workload-inventory` comment required by `references/output-contract.md` to the Markdown ledger.
@@ -91,7 +91,7 @@ Subagents do not decide the final verdict. The main agent must reopen the source
 - Do not omit, paraphrase in place of, or silently shorten the required original Abstract, conclusion-bearing Results, Discussion, or Conclusion.
 - Do not strengthen association into causation, discrimination into clinical utility, or statistical significance into clinical importance during translation.
 - Do not use reusable teaching templates, meta-reporting phrases, or generic chart tutorials.
-- Do not add cohort, method, parameter, bias, clinical-meaning, logic-chain or reproduction fields to a panel card. Put those details in the dedicated Methods, tables or audit sections.
+- Do not add generic reading tutorials, bias, clinical-meaning, logic-chain or reproduction fields to a panel card. Do include the method and its settings/parameters extracted from Methods and the corresponding legend.
 - Do not estimate time, person-days, personnel, compute cost, difficulty, or feasibility in the workload ledger.
 
 ## Output Location

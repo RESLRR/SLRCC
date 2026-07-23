@@ -35,9 +35,9 @@ Build the manifest from a first pass over the rendered paper and supplement, not
       "name": "Primary outcome model",
       "source": "Methods: Statistical analysis",
       "parameter_items": [
-        {"id": "primary-model-time-zero", "name": "time zero", "category": "time-axis-window", "methods_source": "Reported: Methods, Study population", "legend_source": "NR: no applicable figure-legend statement", "state": "Reported"},
-        {"id": "primary-model-adjustment", "name": "adjustment set", "category": "model-specification", "methods_source": "Reported: Methods, Statistical analysis", "legend_source": "Reported: Figure 2 legend", "state": "Reported"},
-        {"id": "primary-model-missingness", "name": "missing-data rule", "category": "missing-data", "methods_source": "NR: not reported in Methods", "legend_source": "NR: not reported in the applicable legend", "state": "NR"}
+        {"id": "primary-model-time-zero", "name": "time zero", "category": "time-axis-window", "methods_state": "Reported", "methods_source": "Methods, Study population", "legend_state": "NR", "legend_source": "No applicable figure-legend statement", "state": "Reported"},
+        {"id": "primary-model-adjustment", "name": "adjustment set", "category": "model-specification", "methods_state": "Reported", "methods_source": "Methods, Statistical analysis", "legend_state": "Reported", "legend_source": "Figure 2 legend", "state": "Reported"},
+        {"id": "primary-model-missingness", "name": "missing-data rule", "category": "missing-data", "methods_state": "NR", "methods_source": "Not reported in Methods", "legend_state": "NR", "legend_source": "Not reported in the applicable legend", "state": "NR"}
       ]
     }
   ]
@@ -46,7 +46,7 @@ Build the manifest from a first pass over the rendered paper and supplement, not
 
 Inventory every numbered main and supplementary figure; every labeled or visually distinct panel with its `figure_id`; every main and supplementary table; and every operation that constructs the cohort, fixes time zero/windows, defines variables, handles missingness, transforms data, selects predictors, estimates effects, predicts outcomes, validates results, or tests robustness.
 
-For every method, inventory each reported or required-to-reproduce eligibility rule, exclusion threshold, time window, variable definition, code/ITEMID, aggregation/deduplication rule, missing-data decision, software version, function option, model term, adjustment variable, hyperparameter, cutoff, seed, validation setting, or sensitivity-analysis setting as a separate `parameter_items` entry. Give every item both `methods_source` and `legend_source`; each starts with a canonical evidence state. If a source is silent or inapplicable, use a specific `NR`. Never leave the list empty.
+For every method, inventory each reported or required-to-reproduce setting as a separate `parameter_items` entry. Give every item `methods_state`, `methods_source`, `legend_state`, and `legend_source`. Keep states as manifest metadata; source strings use plain locators or natural-language absence statements without visible status prefixes. Never leave the parameter list empty.
 
 Set `study_profile.tags` from the actual paper. Allowed tags are `observational`, `mimic-eicu`, `prediction-ml`, `causal-inference`, `survival`, `diagnostic`, `longitudinal`, `rct`, and `meta-analysis`. The profile drives required parameter categories; a required but inapplicable or unreported setting still needs a specific `NR` item explaining why.
 
@@ -83,18 +83,15 @@ Create exactly one top-level card per numbered figure:
       <img src="temporary/fig-1.png" alt="Complete Figure 1" data-image-role="complete-figure">
     </div>
     <div class="figure-commentary">
-      <!-- panel cards only -->
+      <!-- mapped Results original/translation first, then panel cards -->
     </div>
-  </div>
-  <div class="figure-source-text">
-    <!-- mapped Results bilingual text cards -->
   </div>
 </section>
 ```
 
 Embed exactly one visible, readable whole-figure image. The source must exist during validation and be embedded during finalization. Do not create or embed panel crops, repeated thumbnails, CSS background images, SVG/object/canvas substitutes, hidden images, or images outside figure groups.
 
-Panel cards must be in `figure-commentary`; mapped Results text cards must be in the full-width `figure-source-text` block below `figure-reader`. Both remain direct child cards of their declared figure in the card hierarchy: ordinary layout `<div>` elements may surround them, but neither may be nested in another card or inside a `data-field`. Preserve manifest order.
+Mapped Results text cards and panel cards must be in `figure-commentary`, with Results cards before panel cards. They remain direct child cards of their declared figure in the card hierarchy: ordinary layout `<div>` elements may surround them, but neither may be nested in another card or inside a `data-field`. Preserve manifest order.
 
 ## Panel Cards
 
@@ -103,41 +100,40 @@ Create one panel card per manifest panel inside its parent figure group. It must
 ```html
 <section class="panel-card" data-panel-id="fig-1a">
   <h4>Figure 1A</h4>
-  <div data-field="how-to-read">...</div>
   <div data-field="panel-conclusion">...</div>
+  <div data-field="method-used">...</div>
+  <div data-field="settings-parameters">...</div>
 </section>
 ```
 
-`how-to-read` explains only how to read the actual result graphic: axes or rows/columns, groups/colors/symbols, reference line, uncertainty and comparison order. `panel-conclusion` states the direct finding and evidence-permitted conclusion, preserving direction, key estimate, uncertainty and negative findings. Keep both concise and paper-specific.
+`panel-conclusion` states the direct finding and evidence-permitted conclusion. `method-used` names and explains the analysis used for this panel. `settings-parameters` gives the settings, thresholds, adjustment set, sample/test details, software/version or figure-specific options supported by Methods and the corresponding legend.
 
-No other `data-field` is allowed in a panel card. Put cohort/time-axis details, methods, software, parameters, thresholds, bias, clinical meaning, logic-chain discussion and reproduction needs in their dedicated sections. Use a specific `NR: ...` when a result is unreadable or absent. Do not paste generic tutorials or reuse boilerplate.
+No other `data-field` is allowed in a panel card. Do not add generic chart tutorials, bias, clinical extrapolation, logic-chain discussion or reproduction instructions. When information is missing, state naturally which sources were checked and what the authors did not report; never show `Reported:` or `NR:` prefixes.
 
 ## Bilingual Text Cards
 
-Create one card for every manifest text unit. Put exact original text before its faithful Chinese translation and keep teaching/evaluation separate:
+Create one card for every manifest text unit. Put exact original text before its faithful Chinese translation and keep teaching/evaluation separate. A figure-mapped Results card uses this vertically stacked form at the top of `figure-commentary`:
 
 ```html
-<section class="text-card bilingual" data-text-id="result-fig-1-1">
-  <div data-field="source-locator">Reported: page 5; Results paragraph 2</div>
-  <div class="bilingual-grid">
-    <div class="original" data-field="original">...</div>
-    <div class="translation" data-field="translation">...</div>
-  </div>
+<section class="text-card" data-text-id="result-fig-1-1">
+  <div data-field="source-locator">page 5; Results paragraph 2</div>
+  <div class="original" data-field="original">...</div>
+  <div class="translation" data-field="translation">...</div>
 </section>
 ```
 
 Required kind-specific fields:
 
 - `abstract`: `plain-language-meaning`, `claims-evidence-map`.
-- `result`: no additional fields; the panel cards carry the concise reading lesson and conclusion.
+- `result`: no additional fields; the mapped Results original and translation appear at the top of the figure commentary.
 - `discussion`: `author-argument`, `evidence-link`, `clinical-implication`, `citations-critique`.
 - `conclusion`: `supported-conclusion`, `clinical-applicability`, `evidence-boundary`.
 
-Add class `bilingual` to every text card and place original and translation in a descendant `bilingual-grid`. Put a figure-mapped `result` card in `figure-source-text` below the comparison row; never place it in the panel commentary column.
+For non-result text cards, add class `bilingual` and place original and translation in a descendant `bilingual-grid`. Put all figure-mapped `result` cards at the top of `figure-commentary`, in source order and before every panel card; keep each original and translation vertically stacked so the right column remains readable.
 
 Transcribe the paper rather than paraphrasing it. Translate the complete unit, preserving hedges, negation, effect direction, causal or predictive wording, event counts, effect sizes, confidence intervals, P values, units, thresholds, abbreviations, and citation markers. Do not translate association as causation or statistical significance as clinical usefulness.
 
-Each required field must occur exactly once and remain visible. Original and translation must not be identical. Use a specific `NR` or `Unclear` statement when text is absent or unreadable.
+Each required field must occur exactly once and remain visible. Original and translation must not be identical. Describe absent or unreadable text naturally without visible evidence-state prefixes.
 
 ## Method Cards
 
@@ -155,9 +151,9 @@ Create exactly one card per method:
   <div data-field="software">...</div>
   <div data-field="methods-legend-crosscheck">...</div>
   <div data-field="parameters-thresholds">
-    <div data-parameter-id="primary-model-time-zero">Reported: ... Methods source: Reported: Methods, Study population. Figure-legend source: NR: no applicable figure-legend statement. ...</div>
-    <div data-parameter-id="primary-model-adjustment">Reported: ... Methods source: Reported: Methods, Statistical analysis. Figure-legend source: Reported: Figure 2 legend. ...</div>
-    <div data-parameter-id="primary-model-missingness">NR: ... Methods source: NR: not reported in Methods. Figure-legend source: NR: not reported in the applicable legend. ...</div>
+    <div data-parameter-id="primary-model-time-zero">Time zero: ... Methods source: Methods, Study population. Figure-legend source: No applicable figure-legend statement. ...</div>
+    <div data-parameter-id="primary-model-adjustment">Adjustment set: ... Methods source: Methods, Statistical analysis. Figure-legend source: Figure 2 legend. ...</div>
+    <div data-parameter-id="primary-model-missingness">Missing-data rule: the authors did not report this in Methods or the applicable legend. ...</div>
   </div>
   <div data-field="missing-data">...</div>
   <div data-field="assumptions-diagnostics">...</div>
@@ -169,9 +165,9 @@ Create exactly one card per method:
 </section>
 ```
 
-Every parameter item must occur exactly once, visibly, in manifest order inside `parameters-thresholds`, start with its manifest evidence state, and include the exact manifest `methods_source` and `legend_source`, paper value, meaning, effect of changing it, customary context and reproduction decision.
+Every parameter item must occur exactly once, visibly, in manifest order inside `parameters-thresholds`, include the exact manifest `methods_source` and `legend_source`, paper value, meaning, effect of changing it, customary context and reproduction decision, and avoid visible evidence-state prefixes.
 
-State the method's role; design/input and analysis unit; eligibility, time zero and windows; operational definitions/codes; ordered operation chain; exact model, adjustment set, estimand or prediction target; software/package/function/version; Methods–legend agreement/conflict; missingness; assumptions/diagnostics; validation and sensitivity analyses; output; customary context; missing details and consequences; and concrete reproduction steps.
+State the method's role; design/input and analysis unit; eligibility, time zero and windows; operational definitions/codes; ordered operation chain; exact model, adjustment set, estimand or prediction target; software/package/function/version; Methods鈥搇egend agreement/conflict; missingness; assumptions/diagnostics; validation and sensitivity analyses; output; customary context; missing details and consequences; and concrete reproduction steps.
 
 For MIMIC/eICU, include the reported database version, identifiers, tables, fields, ITEMIDs/codes, joins, first-stay/deduplication logic, SQL/cohort logic, measurement windows, aggregation, units and outlier handling. For prediction, include target, prediction time, feature window, horizon, split, preprocessing, feature selection, tuning, calibration and external validation. For causal analysis, include treatment strategies, comparator, estimand, time zero, confounder rationale, propensity implementation, balance/overlap and censoring. Apply only what the paper actually did.
 

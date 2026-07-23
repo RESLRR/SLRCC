@@ -2,48 +2,50 @@
 
 ## Visual Verification
 
-Render and inspect the source. Extract each numbered figure as one readable image that preserves all panels, labels, axes, legends, units, annotations, risk tables and confidence bands. Mark unreadable details `Unclear`; do not reconstruct them from the caption. Never create panel crops, duplicate images, CSS backgrounds or substitute media.
+Render and inspect the source. Extract each numbered figure as one readable image that preserves all panels, labels, axes, legends, units, annotations, risk tables and confidence bands. Mark unreadable details `Unclear`; do not reconstruct them from the caption. Never create panel crops, duplicate images, CSS backgrounds or substitute media. Do not add overlay labels, arrows, boxes, highlights or numbered callouts to the source figure; use the author's existing panel labels and explain them in the right column.
 
-## Balanced Figure Group
+## Sticky Figure Reader
 
-Process figures in source order. Build each `figure-group` in two tiers:
+Process figures in source order. Use one comparison row for each numbered figure:
 
-1. comparison row: complete figure on the left, compact panel cards on the right;
-2. source-text row: mapped Results original text and Chinese translation in a full-width bilingual block below.
+- left: the complete figure image in a `figure-visual` container with `position:sticky`;
+- right: one scrolling `figure-commentary` column containing mapped Results original text and translation first, followed by A/B/C panel cards;
+- mobile and print: reset the image to `position:static` and stack image before commentary.
 
-Keep the figure slightly wider than the commentary column. Do not force equal heights, clip text, add internal scrolling, shrink the font or repeat the image to manufacture visual balance. Stack image, panel cards and source text naturally on narrow screens.
+The page itself scrolls. Do not create a separate fixed-height or internally scrollable right-hand box. The sticky image remains visible while the reader moves through the longer commentary. Do not force equal column heights, clip text, shrink fonts or repeat the image.
 
-Every labeled or visually distinct panel gets one card inside the parent figure's right column. For an unlabeled composite, use a position label such as `upper-left`, mark it `Derived`, and do not invent an author label.
+Every labeled or visually distinct panel gets one card inside the parent figure's right column. For an unlabeled composite, use a position label such as `upper-left`, record the derivation internally, and do not invent an author label.
 
-## Panel Cards: Only Two Questions
+## Panel Cards: Only Three Questions
 
-Every panel card contains exactly two content fields:
+Every panel card is a plain text card and contains exactly:
 
-- `how-to-read`: teach how to read this actual result graphic—identify axes or rows/columns, groups/colors/symbols, reference line, uncertainty display and the order in which to compare them. Explain only the concepts needed to read what is shown; do not insert a generic chart tutorial.
 - `panel-conclusion`: state the direct numerical/visual finding and the evidence-permitted conclusion, preserving direction, key estimate, uncertainty and negative or unstable result when reported.
+- `method-used`: name the analysis or statistical method used for this panel and briefly state what it produced here.
+- `settings-parameters`: list only the applicable settings or parameters, such as thresholds, adjustment set, sample/test details, software/version or figure-specific options supported by Methods, supplementary methods and the corresponding legend.
 
-Do not put cohort construction, time axis, method names, software, parameters, thresholds, bias analysis, clinical implications, logic-chain commentary or reproduction instructions in panel cards. Extract those once in the dedicated cohort, Methods, table and audit sections. A panel may refer the reader to a method ID, but must not repeat the method lesson.
+Do not add generic chart-reading tutorials, bias essays, clinical extrapolation, logic-chain commentary or reproduction instructions. Cross-check Methods, supplementary methods and the applicable legend. When a value is missing, say naturally which sources were checked and what the authors did not report; never infer a default.
 
-Keep both fields concise and panel-specific. Do not reuse boilerplate across panels.
+Keep all three fields concise and panel-specific. Link method/parameter statements to the fuller method card and manifest parameter IDs. Do not reuse boilerplate across panels.
 
-## Results Source Text
+## Figure-Linked Source Text
 
-Map every conclusion-bearing Results passage that describes or cites a figure. Place the exact original and faithful Chinese translation below the comparison row, not beside the image. Keep the source locator. If no dedicated Results prose exists, create an explicit `NR` mapped text unit rather than substituting the caption.
+Map every conclusion-bearing Results passage that describes or cites a figure. At the top of the right column, show the source location in plain language, then the exact original paragraph and its complete faithful Chinese translation before any panel card. Preserve estimates, intervals, P values, units, qualifiers and citation markers. Keep multiple passages in source order and show a shared passage once when it supports several panels. Do not use evidence-state tokens as visible headings. If no dedicated Results prose exists, state naturally that the article provides none; do not substitute the caption.
 
 ## Methods and Legends
 
-Read the applicable figure legend for sample size, test, model, adjustment, summary statistic, error bars, significance marks, threshold, unit and special preprocessing. Send these facts to the method/parameter audit; do not expand the panel card. Cross-check every extracted legend setting against Methods as required by `methods-audit.md`.
+Read the applicable figure legend for sample size, test, model, adjustment, summary statistic, error bars, significance marks, threshold, unit and special preprocessing. Put concise figure-specific facts in the relevant panel card and retain the complete audit in the Methods section. Cross-check every extracted legend setting against Methods as required by `methods-audit.md`.
 
 ## Tables and Supplement
 
-Explain every main and supplementary table using the table-card contract. For supplementary figures, use the same one-image, compact-panel and full-width source-text rules. Inventory every supplementary figure and table, including negative findings and reproduction-critical details.
+Explain every main and supplementary table using the table-card contract. For supplementary figures, use the same sticky-image, right-column source translation and three-field panel rules. Inventory every supplementary figure and table, including negative findings and reproduction-critical details.
 
 ## Results Chain and Counting
 
 Rebuild the chain as `cohort -> baseline -> primary analysis -> adjustment -> nonlinearity/dose-response -> subgroup -> sensitivity -> validation`, linking each step to its source text, figure or table.
 
 - Count each numbered main figure once.
-- Count each explicit panel once; count an unlabeled region only when it is a distinct analysis output and mark it `Derived`.
+- Count each explicit panel once; count an unlabeled region only when it is a distinct analysis output.
 - Count main tables, supplementary figures and supplementary tables separately.
 - List each distinct analysis objective once and note repeated applications/locations.
 - Do not estimate time, difficulty, personnel or compute resources.

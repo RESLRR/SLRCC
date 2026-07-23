@@ -1,4 +1,4 @@
 interface:
   display_name: "Biomedical Paper Reader"
-  short_description: "Balanced bilingual clinical paper reader"
-  default_prompt: "Use $biomedical-paper-reader to read this clinical paper as a balanced bilingual whole-figure report: teach only how to read each panel and its conclusion, and audit methods and parameters from both Methods and figure legends."
+  short_description: "Sticky whole-figure bilingual clinical reader"
+  default_prompt: "Use $biomedical-paper-reader to keep each unmodified whole figure sticky on the left while the right column shows the exact mapped Results paragraphs with complete Chinese translations, followed by each panel's conclusion, method, settings, and parameters."

@@ -5,9 +5,9 @@
 Create only:
 
 ```text
-<paper-short-name>_精读结果/
-|-- 01_临床论文精读报告.html
-`-- 02_研究方法与工作量台账.md
+<paper-short-name>_绮捐缁撴灉/
+|-- 01_涓村簥璁烘枃绮捐鎶ュ憡.html
+`-- 02_鐮旂┒鏂规硶涓庡伐浣滈噺鍙拌处.md
 ```
 
 Do not keep a final figure directory. Temporary whole-figure extraction is allowed. Do not create panel-crop files.
@@ -22,7 +22,7 @@ Use restrained status colors:
 - blue: paper-specific teaching;
 - yellow: caution or incomplete reporting;
 - red: methodological risk or overclaiming;
-- gray: `NR`, `Unclear`, or `Unverified`.
+- gray: naturally worded missing, unclear, or unverified information.
 
 Required sections:
 
@@ -33,7 +33,7 @@ Required sections:
 5. cohort, eligibility, attrition and time axis;
 6. variables, codes, windows, aggregation, outliers and missingness;
 7. methods, software, models, parameters, thresholds and reproduction steps;
-8. every main figure as a balanced whole-figure reader with a two-field explanation for every panel and mapped Results bilingual text below;
+8. every main figure as a sticky-left reader with figure-linked Results original/translation and three-field panel explanations in the scrolling right column;
 9. every main table;
 10. conclusion-bearing Results units not mapped to a figure;
 11. every supplementary figure, panel and table;
@@ -50,20 +50,21 @@ Required sections:
 - Translate every required unit completely. Do not replace original text with a paraphrase, omit difficult sentences, strengthen association into causation, or turn model performance into clinical usefulness.
 - Separate original, translation, teaching and evaluation visually.
 - Cover the complete Abstract and Discussion, every conclusion-bearing Results unit, and the formal Conclusion or explicit concluding passage.
-- Use specific `NR` or `Unclear` statements when source text is absent or unreadable.
+- Describe absent or unreadable source text naturally; do not expose evidence-state tokens as headings.
 
 ### Layout Rules
 
 Use a two-column bilingual block for Abstract, Discussion and Conclusion: original on the left, Chinese translation and paper-specific interpretation on the right. Stack original before translation on narrow screens.
 
-Use exactly one `figure-group` per numbered figure with `data-layout="figure-left-text-right"` and two tiers:
+Use exactly one `figure-group` per numbered figure with `data-layout="figure-left-text-right"`:
 
-- left: exactly one complete readable whole-figure image marked `data-image-role="complete-figure"`;
-- right: compact A/B/C panel cards in order; each card contains only `how-to-read` and `panel-conclusion`;
-- below both columns: mapped Results original text and translation in a full-width `figure-source-text` bilingual block;
-- mobile: stack the complete figure, panel cards and source text in that order.
+- left: exactly one complete readable whole-figure image marked `data-image-role="complete-figure"`, sticky on desktop;
+- right: every mapped Results passage as source locator, exact original paragraph, and complete Chinese translation, followed by A/B/C panel cards;
+- each panel card contains only `panel-conclusion`, `method-used`, and `settings-parameters`;
+- mobile: reset sticky positioning and stack the complete figure before commentary.
+- source image: preserve the original whole figure without added overlay labels, arrows, boxes, highlights or numbered callouts;
 
-Do not place images in panel cards or outside figure groups. Do not use panel crops, repeated figure copies, CSS backgrounds, SVG/object/canvas substitutes or hidden media.
+Do not place images in panel cards or outside figure groups. Do not use panel crops, repeated figure copies, CSS backgrounds, SVG/object/canvas substitutes, hidden media, or visual annotations added by the report.
 
 Use this layout baseline or an equivalent with the same behavior:
 
@@ -72,7 +73,6 @@ Use this layout baseline or an equivalent with the same behavior:
 .figure-visual { position:sticky; top:16px; }
 .figure-visual img { display:block; width:100%; height:auto; object-fit:contain; }
 .figure-commentary { display:grid; gap:12px; align-content:start; }
-.figure-source-text { margin-top:18px; }
 .bilingual-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
 .original, .translation { min-width:0; overflow-wrap:anywhere; }
 @media (max-width:900px) {
@@ -85,11 +85,11 @@ Use this layout baseline or an equivalent with the same behavior:
 }
 ```
 
-Do not force the image and text to equal heights. Do not clip long text, use fixed-height or scrollable commentary boxes, reduce font size, or repeat the image. Moving the bilingual Results passage below the row and keeping panel cards concise is the balancing mechanism.
+Do not force equal heights. Let the page scroll while the left image remains sticky. Do not create a fixed-height or internally scrollable commentary box, clip text, reduce font size, or repeat the image.
 
-Panel cards must contain exactly two `data-field` elements. `how-to-read` explains the actual visual encoding and reading order; `panel-conclusion` gives the direct result and evidence-permitted conclusion. Put methods, software, parameters, thresholds, bias, clinical implications and reproduction details in their dedicated sections, not in panel cards.
+Panel cards must contain exactly three `data-field` elements: `panel-conclusion`, `method-used`, and `settings-parameters`. Do not add a generic chart-reading tutorial, bias essay, clinical extrapolation, logic-chain commentary or reproduction instructions.
 
-Section 7 must contain one method card per manifest method. Each method must contain a non-empty, manifest-backed parameter-item list whose visible content includes both the Methods source and figure-legend source. Figure sections contain one figure card, its compact panel cards and the full-width mapped Results block. Text sections contain one bilingual text card per manifest unit. Table sections contain one table card per manifest table. Follow `report-manifest.md` exactly.
+Section 7 contains one complete method card per manifest method. Figure sections contain one sticky whole-figure image and a right column with mapped Results original/translation followed by panel cards. Text and table sections follow `report-manifest.md` exactly.
 
 ## Markdown Ledger
 
@@ -145,10 +145,11 @@ Do not estimate time, person-days, personnel, compute cost, difficulty, user cap
 
 - The complete Abstract and Discussion, every conclusion-bearing Results unit and the formal/explicit Conclusion are present as original text plus Chinese translation.
 - Every figure-linked Results unit is inside the correct figure group.
-- Every labeled or visually distinct panel has exactly `how-to-read` and `panel-conclusion`, with no extra panel fields.
-- Every figure-linked Results unit is a full-width bilingual block below the figure comparison row, not in the image/panel row.
+- Every labeled or visually distinct panel has exactly `panel-conclusion`, `method-used`, and `settings-parameters`, with no extra panel fields.
+- Every figure-linked Results unit appears as its source locator, exact original paragraph and complete Chinese translation at the top of the figure commentary column, before every panel card.
 - Every numbered figure has exactly one complete embedded image; panel cards and nonfigure areas contain no images.
-- Every method parameter records a Methods source and a figure-legend source or a specific `NR`, and source conflicts remain visible.
+- Whole-figure images preserve the source figure without report-added overlays or callouts.
+- Every method parameter records separate Methods and figure-legend source states internally, while the visible report uses natural language and preserves conflicts.
 - Eligibility, time zero/windows, variable definitions, missingness, model specification, validation and sensitivity analysis are audited.
 - Facts precede consistency checks and evaluation.
 - Discussion citations are verified when possible and otherwise marked `Unverified`.

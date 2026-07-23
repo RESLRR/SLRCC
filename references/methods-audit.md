@@ -29,9 +29,9 @@ Extract every method and parameter in two independent passes:
 1. read Methods and supplementary methods for the planned procedure and global settings;
 2. read every applicable main or supplementary figure legend for the settings attached to that output.
 
-For every parameter item, record both `methods_source` and `legend_source`, each beginning with a canonical evidence state. Use a specific `NR` when one source is silent or no figure legend applies. Do not treat a legend as a substitute for Methods, and do not assume a global Methods setting applied to a figure unless the source or analysis chain supports the link.
+For every parameter item, record `methods_state`, `methods_source`, `legend_state`, and `legend_source` separately. Evidence states remain manifest metadata; source strings are plain locators or natural-language absence statements without `Reported:` or `NR:` prefixes. Use a specific absence reason when one source is silent or no figure legend applies. Do not treat a legend as a substitute for Methods, and do not assume a global Methods setting applied to a figure unless the source or analysis chain supports the link.
 
-Add `methods-legend-crosscheck` to every method card. State what agrees, what appears only in Methods, what appears only in the legend, and any conflict in sample size, model, adjustment set, statistical test, threshold, units, error bars or multiplicity correction. Preserve both values and mark reconciliation `Unclear` when sources conflict; never silently choose one.
+Add `methods-legend-crosscheck` to every method card. State what agrees, what appears only in Methods, what appears only in the legend, and any conflict in sample size, model, adjustment set, statistical test, threshold, units, error bars or multiplicity correction. Preserve both values when sources conflict and describe the uncertainty naturally; never silently choose one.
 
 ## Threshold Audit
 

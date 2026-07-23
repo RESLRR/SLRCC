@@ -12,13 +12,13 @@ from pathlib import Path
 from validate_report import validate_report
 
 
-def field(name: str, length: int, marker: str, evidence: bool = False) -> str:
-    prefix = "Reported: " if evidence else ""
-    return f'<div data-field="{name}">{prefix}{name} {marker * length}</div>'
+def field(name: str, length: int, marker: str) -> str:
+    return f'<div data-field="{name}">{name} {marker * length}</div>'
 
 
 PANEL_FIELDS = {
-    "how-to-read": 80,
+    "method-used": 60,
+    "settings-parameters": 90,
     "panel-conclusion": 70,
 }
 
@@ -27,8 +27,10 @@ PARAMETER_ITEMS = [
         "id": f"method-one-{category}",
         "name": category,
         "category": category,
-        "methods_source": "Reported: Methods, Statistical analysis",
-        "legend_source": "NR: no applicable figure-legend statement",
+        "methods_state": "Reported",
+        "methods_source": "Methods, Statistical analysis",
+        "legend_state": "NR",
+        "legend_source": "No applicable figure-legend statement",
         "state": "Reported",
     }
     for category in (
@@ -79,9 +81,13 @@ def text_card(text_id: str, kind: str, marker: str) -> str:
     translation = field("translation", translation_length, marker.upper()).replace(
         'data-field="translation"', 'class="translation" data-field="translation"'
     )
-    content = field("source-locator", 24, marker, True)
-    content += '<div class="bilingual-grid">' + original + translation + "</div>"
-    classes = "text-card bilingual"
+    content = field("source-locator", 24, marker)
+    if kind == "result":
+        content += original + translation
+        classes = "text-card"
+    else:
+        content += '<div class="bilingual-grid">' + original + translation + "</div>"
+        classes = "text-card bilingual"
     content += "".join(
         field(name, length, marker) for name, length in kind_fields[kind].items()
     )
@@ -125,14 +131,13 @@ def valid_html(extra_panel: str = "") -> str:
         '<div class="figure-reader"><div class="figure-visual">'
         '<img src="whole.png" alt="Complete Figure 1" data-image-role="complete-figure">'
         '</div><div class="figure-commentary">'
+        + text_card("result-fig-1-1", "result", "r")
         + panel_card("fig-1a")
         + extra_panel
-        + '</div></div><div class="figure-source-text">'
-        + text_card("result-fig-1-1", "result", "r")
-        + "</div></section>"
+        + "</div></div></section>"
     )
     table = '<section data-table-id="table-1">' + "".join(
-        field(name, length, "t", name == "reported-method")
+        field(name, length, "t")
         for name, length in table_fields.items()
     ) + "</section>"
     method_parts = []
@@ -140,27 +145,27 @@ def valid_html(extra_panel: str = "") -> str:
         if name == "parameters-thresholds":
             markers = "".join(
                 f'<div data-parameter-id="{item["id"]}">'
-                f'Reported: {item["name"]} value meaning effect and reproduction decision. '
+                f'{item["name"]}: value meaning effect and reproduction decision. '
                 f'Methods source: {item["methods_source"]}. '
                 f'Figure-legend source: {item["legend_source"]}.'
                 "</div>"
                 for item in PARAMETER_ITEMS
             )
             method_parts.append(
-                '<div data-field="parameters-thresholds">Reported: clinical parameters and thresholds '
+                '<div data-field="parameters-thresholds">Clinical parameters and thresholds '
                 + "m" * length
                 + markers
                 + "</div>"
             )
         else:
-            method_parts.append(field(name, length, "m", name == "software"))
+            method_parts.append(field(name, length, "m"))
     method = '<section data-method-id="method-one">' + "".join(method_parts) + "</section>"
     return (
         "<html><head><style>"
         ".figure-reader {display:grid;grid-template-columns:1.1fr .9fr;}"
-        ".figure-source-text {margin-top:18px;}"
+        ".figure-visual {position:sticky;top:16px;}"
         ".bilingual-grid {display:grid;grid-template-columns:1fr 1fr;}"
-        "@media (max-width:900px){.figure-reader,.bilingual-grid{grid-template-columns:1fr;}}"
+        "@media (max-width:900px){.figure-reader,.bilingual-grid{grid-template-columns:1fr;}.figure-visual{position:static;}}"
         "</style></head><body>"
         + text_card("abstract", "abstract", "a")
         + figure
@@ -373,16 +378,46 @@ def main() -> int:
         if not any("unexpected fields are forbidden" in error for error in bloated_errors):
             raise AssertionError(f"Bloated-panel negative test failed: {bloated_errors}")
 
-        result_in_row = valid_html().replace(
-            '<div class="figure-source-text">', '<div class="figure-commentary">', 1
+        nonsticky = valid_html().replace(".figure-visual {position:sticky;top:16px;}", "")
+        html_path.write_text(nonsticky, encoding="utf-8")
+        sticky_errors = validate_report(manifest_path, html_path, ledger_path)
+        if not any("position:sticky" in error for error in sticky_errors):
+            raise AssertionError(f"Sticky-image negative test failed: {sticky_errors}")
+        result = text_card("result-fig-1-1", "result", "r")
+        result_outside_commentary = valid_html().replace(result, "", 1).replace(
+            "</div></div></section>", "</div></div>" + result + "</section>", 1
         )
-        html_path.write_text(result_in_row, encoding="utf-8")
-        result_row_errors = validate_report(manifest_path, html_path, ledger_path)
-        if not any("full-width figure-source-text" in error for error in result_row_errors):
-            raise AssertionError(f"Result-layout negative test failed: {result_row_errors}")
-
+        html_path.write_text(result_outside_commentary, encoding="utf-8")
+        result_column_errors = validate_report(manifest_path, html_path, ledger_path)
+        if not any("right commentary column" in error for error in result_column_errors):
+            raise AssertionError(
+                f"Result-column negative test failed: {result_column_errors}"
+            )
+        result_after_panel = valid_html().replace(
+            result + panel_card("fig-1a"), panel_card("fig-1a") + result, 1
+        )
+        html_path.write_text(result_after_panel, encoding="utf-8")
+        result_order_errors = validate_report(manifest_path, html_path, ledger_path)
+        if not any(
+            "before all panel cards" in error for error in result_order_errors
+        ):
+            raise AssertionError(
+                f"Result-order negative test failed: {result_order_errors}"
+            )
         unmapped_manifest = json.loads(json.dumps(valid_manifest))
         del unmapped_manifest["texts"][1]["figure_id"]
+        visible_status = valid_html().replace(
+            '<div data-field="panel-conclusion">',
+            '<div data-field="panel-conclusion">Reported: ',
+            1,
+        )
+        html_path.write_text(visible_status, encoding="utf-8")
+        status_errors = validate_report(manifest_path, html_path, ledger_path)
+        if not any(
+            "do not expose evidence-state prefixes" in error for error in status_errors
+        ):
+            raise AssertionError(f"Visible-status negative test failed: {status_errors}")
+
         manifest_path.write_text(json.dumps(unmapped_manifest), encoding="utf-8")
         html_path.write_text(valid_html(), encoding="utf-8")
         mapping_errors = validate_report(manifest_path, html_path, ledger_path)
