@@ -12,15 +12,25 @@ from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlparse
 
 
 CARD_ATTRS = {
+    "figures": "data-figure-id",
     "panels": "data-panel-id",
+    "texts": "data-text-id",
     "tables": "data-table-id",
     "methods": "data-method-id",
 }
 
 REQUIRED_FIELDS = {
+    "figures": {
+        "figure-role": 18,
+        "panel-inventory": 10,
+        "integrated-conclusion": 28,
+        "evidence-boundary": 28,
+        "logic-connection": 20,
+    },
     "panels": {
         "visual-evidence": 24,
         "purpose": 18,
@@ -56,6 +66,40 @@ REQUIRED_FIELDS = {
     },
 }
 
+TEXT_COMMON_FIELDS = {
+    "source-locator": 18,
+    "original": 20,
+    "translation": 20,
+}
+
+TEXT_KIND_FIELDS = {
+    "abstract": {
+        "plain-language-meaning": 40,
+        "claims-evidence-map": 45,
+    },
+    "result": {
+        "conclusion": 28,
+        "evidence-source": 28,
+        "interpretation-boundary": 35,
+    },
+    "discussion": {
+        "author-argument": 35,
+        "evidence-link": 35,
+        "citations-critique": 35,
+    },
+    "conclusion": {
+        "supported-conclusion": 35,
+        "evidence-boundary": 35,
+    },
+}
+
+TEXT_LENGTH_FLOORS = {
+    "abstract": {"original": 200, "translation": 100},
+    "result": {"original": 30, "translation": 20},
+    "discussion": {"original": 60, "translation": 35},
+    "conclusion": {"original": 20, "translation": 20},
+}
+
 EVIDENCE_FIELDS = {
     "panels": {"reported-method"},
     "tables": {"reported-method"},
@@ -63,6 +107,9 @@ EVIDENCE_FIELDS = {
 }
 
 EVIDENCE_STATES = ("Reported", "Derived", "Inferred", "NR", "Unclear", "Unverified")
+EVIDENCE_PREFIX_RE = re.compile(
+    r"^\s*(?:Reported|Derived|Inferred|NR|Unclear|Unverified)\s*:", re.I
+)
 UNIQUE_FIELDS = {
     "panels": {
         "purpose",
@@ -118,11 +165,22 @@ class StructuredReportParser(HTMLParser):
         self.cards: dict[str, list[dict[str, Any]]] = {key: [] for key in CARD_ATTRS}
         self.active_card: dict[str, Any] | None = None
         self.active_field: str | None = None
-        self.stack: list[tuple[str, dict[str, Any] | None, str | None]] = []
+        self.current_figure: str | None = None
+        self.images_outside_figures: list[dict[str, str]] = []
+        self.forbidden_media: list[str] = []
+        self.stack: list[
+            tuple[str, dict[str, Any] | None, str | None, str | None]
+        ] = []
+
+    def figure_card(self, figure_id: str) -> dict[str, Any] | None:
+        for card in reversed(self.cards["figures"]):
+            if card["id"] == figure_id:
+                return card
+        return None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr_map = {key: value or "" for key, value in attrs}
-        self.stack.append((tag, self.active_card, self.active_field))
+        self.stack.append((tag, self.active_card, self.active_field, self.current_figure))
 
         card_match: tuple[str, str] | None = None
         for kind, attr_name in CARD_ATTRS.items():
@@ -132,15 +190,84 @@ class StructuredReportParser(HTMLParser):
 
         if card_match:
             kind, card_id = card_match
-            card = {"kind": kind, "id": card_id, "fields": {}}
+            parent_figure = self.current_figure
+            parent_card_kind = self.active_card["kind"] if self.active_card else None
+            parent_card_id = self.active_card["id"] if self.active_card else None
+            card = {
+                "kind": kind,
+                "id": card_id,
+                "fields": {},
+                "attrs": attr_map,
+                "parent_figure": parent_figure,
+                "parent_card_kind": parent_card_kind,
+                "parent_card_id": parent_card_id,
+                "inside_field": self.active_field is not None,
+                "image_count": 0,
+                "images": [],
+                "field_counts": Counter(),
+                "hidden_fields": set(),
+                "classes": set(),
+                "parameter_ids": [],
+            }
             self.cards[kind].append(card)
             self.active_card = card
             self.active_field = None
+            if kind == "figures":
+                self.current_figure = card_id
 
         if self.active_card is not None and "data-field" in attr_map:
             field = attr_map["data-field"].strip()
             self.active_field = field
             self.active_card["fields"].setdefault(field, [])
+            self.active_card["field_counts"][field] += 1
+            style = attr_map.get("style", "").replace(" ", "").lower()
+            if (
+                "hidden" in attr_map
+                or attr_map.get("aria-hidden", "").lower() == "true"
+                or "display:none" in style
+                or "visibility:hidden" in style
+            ):
+                self.active_card["hidden_fields"].add(field)
+
+        if self.active_card is not None and self.active_field is not None:
+            style = attr_map.get("style", "").replace(" ", "").lower()
+            if (
+                "hidden" in attr_map
+                or attr_map.get("aria-hidden", "").lower() == "true"
+                or "display:none" in style
+                or "visibility:hidden" in style
+            ):
+                self.active_card["hidden_fields"].add(self.active_field)
+
+        classes = set(attr_map.get("class", "").split())
+        if self.active_card is not None:
+            self.active_card["classes"].update(classes)
+            if (
+                self.active_card["kind"] == "methods"
+                and "data-parameter-id" in attr_map
+            ):
+                self.active_card["parameter_ids"].append(
+                    attr_map["data-parameter-id"].strip()
+                )
+
+        if tag.lower() == "img":
+            if self.current_figure:
+                figure = self.figure_card(self.current_figure)
+                if figure is not None:
+                    figure["image_count"] += 1
+                    figure["images"].append(attr_map)
+            else:
+                self.images_outside_figures.append(attr_map)
+            if self.active_card is not None and self.active_card["kind"] != "figures":
+                self.active_card["image_count"] += 1
+                self.active_card["images"].append(attr_map)
+
+        style = attr_map.get("style", "").lower()
+        if tag.lower() in {"svg", "image", "object", "embed", "canvas"} or (
+            "url(" in style or "background-image" in style
+        ):
+            owner = self.active_card["id"] if self.active_card else "outside-card"
+            self.forbidden_media.append(f"<{tag}> or CSS media in {owner}")
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.handle_starttag(tag, attrs)
@@ -150,9 +277,10 @@ class StructuredReportParser(HTMLParser):
         if not self.stack:
             return
         while self.stack:
-            opened_tag, previous_card, previous_field = self.stack.pop()
+            opened_tag, previous_card, previous_field, previous_figure = self.stack.pop()
             self.active_card = previous_card
             self.active_field = previous_field
+            self.current_figure = previous_figure
             if opened_tag == tag:
                 break
 
@@ -162,7 +290,7 @@ class StructuredReportParser(HTMLParser):
         self.active_card["fields"][self.active_field].append(data)
 
 
-def load_manifest(path: Path) -> dict[str, list[dict[str, str]]]:
+def load_manifest(path: Path) -> dict[str, list[dict[str, Any]]]:
     try:
         raw = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -171,36 +299,86 @@ def load_manifest(path: Path) -> dict[str, list[dict[str, str]]]:
     if not isinstance(raw, dict):
         raise ValueError("Manifest root must be a JSON object")
 
-    result: dict[str, list[dict[str, str]]] = {}
+    result: dict[str, list[dict[str, Any]]] = {}
     for kind in CARD_ATTRS:
         entries = raw.get(kind)
         if not isinstance(entries, list):
             raise ValueError(f"Manifest key '{kind}' must be a list")
-        clean_entries: list[dict[str, str]] = []
+        clean_entries: list[dict[str, Any]] = []
         for index, entry in enumerate(entries, start=1):
             if not isinstance(entry, dict):
                 raise ValueError(f"Manifest {kind}[{index}] must be an object")
-            required = ("id", "label", "source") if kind != "methods" else ("id", "name", "source")
-            cleaned: dict[str, str] = {}
+            name_key = "name" if kind == "methods" else "label"
+            required = ("id", name_key, "source")
+            cleaned: dict[str, Any] = {}
             for key in required:
                 value = entry.get(key)
                 if not isinstance(value, str) or not value.strip():
                     raise ValueError(f"Manifest {kind}[{index}].{key} is required")
                 cleaned[key] = value.strip()
-            if kind != "methods":
+
+            if kind in {"figures", "panels", "tables"}:
                 value = entry.get("kind")
                 if value not in {"main", "supplementary"}:
                     raise ValueError(
                         f"Manifest {kind}[{index}].kind must be 'main' or 'supplementary'"
                     )
                 cleaned["kind"] = value
+            elif kind == "texts":
+                value = entry.get("kind")
+                if value not in TEXT_KIND_FIELDS:
+                    raise ValueError(
+                        f"Manifest texts[{index}].kind must be one of "
+                        f"{', '.join(TEXT_KIND_FIELDS)}"
+                    )
+                cleaned["kind"] = value
+
+            figure_id = entry.get("figure_id")
+            if figure_id is not None:
+                if not isinstance(figure_id, str) or not figure_id.strip():
+                    raise ValueError(f"Manifest {kind}[{index}].figure_id must be a string")
+                cleaned["figure_id"] = figure_id.strip()
+
+            if kind == "methods":
+                parameter_items = entry.get("parameter_items")
+                if not isinstance(parameter_items, list) or not parameter_items:
+                    raise ValueError(
+                        f"Manifest methods[{index}].parameter_items must be a non-empty list"
+                    )
+                cleaned_items: list[dict[str, str]] = []
+                for parameter_index, item in enumerate(parameter_items, start=1):
+                    if not isinstance(item, dict):
+                        raise ValueError(
+                            f"Manifest methods[{index}].parameter_items[{parameter_index}] "
+                            "must be an object"
+                        )
+                    cleaned_item: dict[str, str] = {}
+                    for key in ("id", "name", "source", "state"):
+                        value = item.get(key)
+                        if not isinstance(value, str) or not value.strip():
+                            raise ValueError(
+                                f"Manifest methods[{index}].parameter_items"
+                                f"[{parameter_index}].{key} is required"
+                            )
+                        cleaned_item[key] = value.strip()
+                    if cleaned_item["state"] not in EVIDENCE_STATES:
+                        raise ValueError(
+                            f"Manifest parameter {cleaned_item['id']} has invalid state "
+                            f"{cleaned_item['state']}"
+                        )
+                    cleaned_items.append(cleaned_item)
+                cleaned["parameter_items"] = cleaned_items
+
             clean_entries.append(cleaned)
         result[kind] = clean_entries
     return result
 
 
-def validate_manifest(manifest: dict[str, list[dict[str, str]]]) -> list[str]:
+def validate_manifest(manifest: dict[str, list[dict[str, Any]]]) -> list[str]:
     errors: list[str] = []
+    all_ids: dict[str, str] = {}
+    figure_ids = {entry["id"] for entry in manifest["figures"]}
+
     for kind, entries in manifest.items():
         ids = [entry["id"] for entry in entries]
         duplicates = sorted(item for item, count in Counter(ids).items() if count > 1)
@@ -210,6 +388,12 @@ def validate_manifest(manifest: dict[str, list[dict[str, str]]]) -> list[str]:
             item_id = entry["id"]
             if not ID_RE.fullmatch(item_id):
                 errors.append(f"Invalid ASCII kebab-case ID: {kind}/{item_id}")
+            if item_id in all_ids and all_ids[item_id] != kind:
+                errors.append(
+                    f"Manifest ID must be globally unique: {item_id} used by "
+                    f"{all_ids[item_id]} and {kind}"
+                )
+            all_ids[item_id] = kind
             label = entry.get("label", entry.get("name", ""))
             if kind == "panels" and (
                 GROUPED_LABEL_RE.search(label) or GROUPED_ID_RE.search(item_id)
@@ -217,17 +401,142 @@ def validate_manifest(manifest: dict[str, list[dict[str, str]]]) -> list[str]:
                 errors.append(
                     f"Grouped panel entry is forbidden: {item_id!r} / {label!r}; split every panel"
                 )
+
+    for panel in manifest["panels"]:
+        figure_id = panel.get("figure_id")
+        if not figure_id:
+            errors.append(f"Panel {panel['id']} is missing figure_id")
+        elif figure_id not in figure_ids:
+            errors.append(f"Panel {panel['id']} refers to unknown figure_id {figure_id}")
+        else:
+            figure = next(item for item in manifest["figures"] if item["id"] == figure_id)
+            if panel["kind"] != figure["kind"]:
+                errors.append(
+                    f"Panel {panel['id']} kind {panel['kind']} does not match "
+                    f"parent figure {figure_id} kind {figure['kind']}"
+                )
+
+    for text in manifest["texts"]:
+        figure_id = text.get("figure_id")
+        if figure_id and text["kind"] != "result":
+            errors.append(
+                f"Only result text units may have figure_id: {text['id']} ({text['kind']})"
+            )
+        if figure_id and figure_id not in figure_ids:
+            errors.append(f"Text {text['id']} refers to unknown figure_id {figure_id}")
+
+    for kind in {"figures", "tables", "methods"}:
+        for entry in manifest[kind]:
+            if entry.get("figure_id"):
+                errors.append(f"Manifest {kind}/{entry['id']} must not define figure_id")
+
+    if not manifest["methods"]:
+        errors.append("Manifest must contain at least one distinct method")
+    parameter_ids: list[str] = []
+    for method in manifest["methods"]:
+        local_ids = [item["id"] for item in method["parameter_items"]]
+        local_duplicates = sorted(
+            item for item, count in Counter(local_ids).items() if count > 1
+        )
+        if local_duplicates:
+            errors.append(
+                f"Method {method['id']} has duplicate parameter IDs: "
+                f"{', '.join(local_duplicates)}"
+            )
+        for item_id in local_ids:
+            if not ID_RE.fullmatch(item_id):
+                errors.append(f"Invalid parameter ASCII kebab-case ID: {item_id}")
+        parameter_ids.extend(local_ids)
+    global_parameter_duplicates = sorted(
+        item for item, count in Counter(parameter_ids).items() if count > 1
+    )
+    if global_parameter_duplicates:
+        errors.append(
+            "Parameter IDs must be globally unique: "
+            + ", ".join(global_parameter_duplicates)
+        )
+
+    kind_counts = Counter(entry["kind"] for entry in manifest["texts"])
+    if kind_counts["abstract"] != 1:
+        errors.append(f"Manifest must contain exactly one abstract text unit; found {kind_counts['abstract']}")
+    if kind_counts["conclusion"] != 1:
+        errors.append(
+            f"Manifest must contain exactly one conclusion text unit; found {kind_counts['conclusion']}"
+        )
+    if kind_counts["discussion"] < 1:
+        errors.append("Manifest must contain at least one discussion text unit")
+
+    mapped_results = Counter(
+        entry.get("figure_id")
+        for entry in manifest["texts"]
+        if entry["kind"] == "result" and entry.get("figure_id")
+    )
+    for figure in manifest["figures"]:
+        if figure["kind"] == "main" and mapped_results[figure["id"]] < 1:
+            errors.append(
+                f"Main figure {figure['id']} needs a mapped result text unit, even when explicitly NR"
+            )
+    return errors
+
+
+def card_text(card: dict[str, Any], field: str) -> str:
+    return normalize_text(" ".join(card["fields"].get(field, [])))
+
+
+def attrs_hidden(attrs: dict[str, str]) -> bool:
+    style = attrs.get("style", "").replace(" ", "").lower()
+    return (
+        "hidden" in attrs
+        or attrs.get("aria-hidden", "").lower() == "true"
+        or "display:none" in style
+        or "visibility:hidden" in style
+    )
+
+
+def validate_field(
+    kind: str,
+    item_id: str,
+    field: str,
+    minimum: int,
+    text: str,
+    require_evidence: bool = False,
+) -> list[str]:
+    errors: list[str] = []
+    if not text:
+        return [f"{kind}/{item_id}: missing field '{field}'"]
+    if PLACEHOLDER_RE.fullmatch(text):
+        return [f"{kind}/{item_id}/{field}: placeholder text is forbidden"]
+    if len(text) < minimum:
+        errors.append(
+            f"{kind}/{item_id}/{field}: too brief ({len(text)} chars; minimum {minimum})"
+        )
+    if require_evidence and not EVIDENCE_PREFIX_RE.match(text):
+        errors.append(
+            f"{kind}/{item_id}/{field}: start with a canonical evidence state "
+            f"({', '.join(EVIDENCE_STATES)})"
+        )
     return errors
 
 
 def validate_cards(
-    manifest: dict[str, list[dict[str, str]]], parser: StructuredReportParser
+    manifest: dict[str, list[dict[str, Any]]], parser: StructuredReportParser
 ) -> list[str]:
     errors: list[str] = []
+    manifest_by_kind = {
+        kind: {entry["id"]: entry for entry in entries}
+        for kind, entries in manifest.items()
+    }
+    card_by_kind: dict[str, dict[str, dict[str, Any]]] = {}
+
     for kind in CARD_ATTRS:
-        expected = [entry["id"] for entry in manifest[kind]]
+        expected = list(manifest_by_kind[kind])
         actual = [card["id"] for card in parser.cards[kind]]
         counts = Counter(actual)
+        card_by_kind[kind] = {
+            card["id"]: card
+            for card in parser.cards[kind]
+            if counts[card["id"]] == 1
+        }
 
         for item_id in expected:
             count = counts[item_id]
@@ -239,40 +548,209 @@ def validate_cards(
         unexpected = sorted(set(actual) - set(expected))
         if unexpected:
             errors.append(f"Unexpected {kind} cards not in manifest: {', '.join(unexpected)}")
-
         for card in parser.cards[kind]:
-            item_id = card["id"]
-            if item_id not in expected or counts[item_id] != 1:
-                continue
-            fields: dict[str, list[str]] = card["fields"]
-            for field, minimum in REQUIRED_FIELDS[kind].items():
-                text = normalize_text(" ".join(fields.get(field, [])))
-                if not text:
-                    errors.append(f"{kind}/{item_id}: missing field '{field}'")
-                    continue
-                if PLACEHOLDER_RE.fullmatch(text):
-                    errors.append(f"{kind}/{item_id}/{field}: placeholder text is forbidden")
-                    continue
-                if len(text) < minimum:
-                    errors.append(
-                        f"{kind}/{item_id}/{field}: too brief ({len(text)} chars; minimum {minimum})"
-                    )
-                if field in EVIDENCE_FIELDS[kind] and not any(
-                    state in text for state in EVIDENCE_STATES
-                ):
-                    errors.append(
-                        f"{kind}/{item_id}/{field}: add an explicit evidence state "
-                        f"({', '.join(EVIDENCE_STATES)})"
-                    )
+            if attrs_hidden(card["attrs"]):
+                errors.append(f"{kind}/{card['id']}: hidden cards are forbidden")
 
-        for field in UNIQUE_FIELDS[kind]:
+    for kind, field_map in REQUIRED_FIELDS.items():
+        for item_id, card in card_by_kind[kind].items():
+            if item_id not in manifest_by_kind[kind]:
+                continue
+            for field, minimum in field_map.items():
+                count = card["field_counts"][field]
+                if count != 1:
+                    errors.append(
+                        f"{kind}/{item_id}/{field}: expected exactly one field, found {count}"
+                    )
+                if field in card["hidden_fields"]:
+                    errors.append(f"{kind}/{item_id}/{field}: hidden field content is forbidden")
+                errors.extend(
+                    validate_field(
+                        kind,
+                        item_id,
+                        field,
+                        minimum,
+                        card_text(card, field),
+                        field in EVIDENCE_FIELDS.get(kind, set()),
+                    )
+                )
+
+    for item_id, card in card_by_kind["texts"].items():
+        entry = manifest_by_kind["texts"].get(item_id)
+        if entry is None:
+            continue
+        fields = {**TEXT_COMMON_FIELDS, **TEXT_KIND_FIELDS[entry["kind"]]}
+        for field, minimum in fields.items():
+            minimum = TEXT_LENGTH_FLOORS[entry["kind"]].get(field, minimum)
+            count = card["field_counts"][field]
+            if count != 1:
+                errors.append(
+                    f"texts/{item_id}/{field}: expected exactly one field, found {count}"
+                )
+            if field in card["hidden_fields"]:
+                errors.append(f"texts/{item_id}/{field}: hidden field content is forbidden")
+            errors.extend(
+                validate_field(
+                    "texts",
+                    item_id,
+                    field,
+                    minimum,
+                    card_text(card, field),
+                    field == "source-locator",
+                )
+            )
+        original = card_text(card, "original")
+        translation = card_text(card, "translation")
+        if original and normalize_text(original).casefold() == normalize_text(translation).casefold():
+            errors.append(
+                f"texts/{item_id}: translation is identical to original text"
+            )
+
+    for figure_id, card in card_by_kind["figures"].items():
+        if figure_id not in manifest_by_kind["figures"]:
+            continue
+        if card["parent_card_kind"] is not None or card["parent_figure"] is not None:
+            errors.append(f"figures/{figure_id}: figure groups must not be nested in another card")
+        if card["inside_field"]:
+            errors.append(f"figures/{figure_id}: card must not begin inside a data-field")
+        if card["attrs"].get("data-layout") != "figure-left-text-right":
+            errors.append(
+                f"figures/{figure_id}: data-layout must be 'figure-left-text-right'"
+            )
+        if card["image_count"] != 1:
+            errors.append(
+                f"figures/{figure_id}: expected exactly one complete image, found {card['image_count']}"
+            )
+        elif card["images"]:
+            image = card["images"][0]
+            if not image.get("src"):
+                errors.append(f"figures/{figure_id}: complete image is missing src")
+            if not normalize_text(image.get("alt", "")):
+                errors.append(f"figures/{figure_id}: complete image is missing descriptive alt text")
+            if image.get("data-image-role") != "complete-figure":
+                errors.append(
+                    f"figures/{figure_id}: image must declare data-image-role='complete-figure'"
+                )
+            style = image.get("style", "").replace(" ", "").lower()
+            if (
+                "hidden" in image
+                or image.get("aria-hidden", "").lower() == "true"
+                or "display:none" in style
+                or "visibility:hidden" in style
+            ):
+                errors.append(f"figures/{figure_id}: complete image must be visible")
+        required_classes = {"figure-group", "figure-reader", "figure-visual", "figure-commentary"}
+        missing_classes = sorted(required_classes - card["classes"])
+        if missing_classes:
+            errors.append(
+                f"figures/{figure_id}: missing required layout classes: {', '.join(missing_classes)}"
+            )
+
+    for panel_id, card in card_by_kind["panels"].items():
+        entry = manifest_by_kind["panels"].get(panel_id)
+        if entry is None:
+            continue
+        if (
+            card["parent_figure"] != entry.get("figure_id")
+            or card["parent_card_kind"] != "figures"
+            or card["parent_card_id"] != entry.get("figure_id")
+        ):
+            errors.append(
+                f"panels/{panel_id}: must be a direct child card of figure "
+                f"{entry.get('figure_id')}"
+            )
+        if card["inside_field"]:
+            errors.append(f"panels/{panel_id}: card must not begin inside a data-field")
+        if card["image_count"]:
+            errors.append(
+                f"panels/{panel_id}: panel crops or images are forbidden; found {card['image_count']}"
+            )
+
+    for text_id, card in card_by_kind["texts"].items():
+        entry = manifest_by_kind["texts"].get(text_id)
+        if entry is None:
+            continue
+        expected_parent = entry.get("figure_id")
+        expected_parent_kind = "figures" if expected_parent else None
+        if (
+            card["parent_figure"] != expected_parent
+            or card["parent_card_kind"] != expected_parent_kind
+            or card["parent_card_id"] != expected_parent
+        ):
+            errors.append(
+                f"texts/{text_id}: expected direct parent figure "
+                f"{expected_parent or 'none'}"
+            )
+        if card["inside_field"]:
+            errors.append(f"texts/{text_id}: card must not begin inside a data-field")
+        if card["image_count"]:
+            errors.append(f"texts/{text_id}: source-text cards must not contain images")
+        required_classes = {"text-card", "original", "translation"}
+        if entry["kind"] != "result":
+            required_classes.update({"bilingual", "bilingual-grid"})
+        missing_classes = sorted(required_classes - card["classes"])
+        if missing_classes:
+            errors.append(
+                f"texts/{text_id}: missing required layout classes: {', '.join(missing_classes)}"
+            )
+
+    for kind in {"tables", "methods"}:
+        for item_id, card in card_by_kind[kind].items():
+            if item_id not in manifest_by_kind[kind]:
+                continue
+            if card["parent_card_kind"] is not None or card["parent_figure"] is not None:
+                errors.append(f"{kind}/{item_id}: card must not be nested inside another card")
+            if card["inside_field"]:
+                errors.append(f"{kind}/{item_id}: card must not begin inside a data-field")
+
+    for method_id, card in card_by_kind["methods"].items():
+        entry = manifest_by_kind["methods"].get(method_id)
+        if entry is None:
+            continue
+        expected_parameters = [item["id"] for item in entry["parameter_items"]]
+        actual_parameters = card["parameter_ids"]
+        if actual_parameters != expected_parameters:
+            errors.append(
+                f"methods/{method_id}: parameter item coverage/order mismatch; "
+                f"expected {expected_parameters}, found {actual_parameters}"
+            )
+
+    for figure in manifest["figures"]:
+        figure_id = figure["id"]
+        expected_panels = [
+            item["id"] for item in manifest["panels"] if item.get("figure_id") == figure_id
+        ]
+        actual_panels = [
+            card["id"] for card in parser.cards["panels"] if card["parent_figure"] == figure_id
+        ]
+        if actual_panels != expected_panels:
+            errors.append(
+                f"figures/{figure_id}: panel order differs from manifest; "
+                f"expected {expected_panels}, found {actual_panels}"
+            )
+        expected_results = [
+            item["id"]
+            for item in manifest["texts"]
+            if item.get("figure_id") == figure_id
+        ]
+        actual_results = [
+            card["id"] for card in parser.cards["texts"] if card["parent_figure"] == figure_id
+        ]
+        if actual_results != expected_results:
+            errors.append(
+                f"figures/{figure_id}: mapped Results order differs from manifest; "
+                f"expected {expected_results}, found {actual_results}"
+            )
+
+    for kind, fields in UNIQUE_FIELDS.items():
+        for field in fields:
             text_to_ids: dict[str, list[str]] = {}
-            for card in parser.cards[kind]:
-                if card["id"] not in expected or counts[card["id"]] != 1:
+            for item_id, card in card_by_kind[kind].items():
+                if item_id not in manifest_by_kind[kind]:
                     continue
-                value = normalize_text(" ".join(card["fields"].get(field, [])))
+                value = card_text(card, field)
                 if value:
-                    text_to_ids.setdefault(value, []).append(card["id"])
+                    text_to_ids.setdefault(value, []).append(item_id)
             for item_ids in text_to_ids.values():
                 if len(item_ids) > 1:
                     errors.append(
@@ -280,59 +758,106 @@ def validate_cards(
                         f"{', '.join(item_ids)}; individualize the field"
                     )
 
-        if kind == "panels":
-            for card in parser.cards[kind]:
-                if card["id"] not in expected or counts[card["id"]] != 1:
-                    continue
-                for field in NO_REUSED_SENTENCE_FIELDS:
-                    value = normalize_text(" ".join(card["fields"].get(field, [])))
-                    for phrase in BANNED_PANEL_PHRASES:
-                        if phrase in value:
-                            errors.append(
-                                f"panels/{card['id']}/{field}: meta-reporting template phrase "
-                                f"is forbidden: {phrase!r}"
-                            )
-
-            for field in NO_REUSED_SENTENCE_FIELDS:
-                sentence_to_ids: dict[str, list[str]] = {}
-                for card in parser.cards[kind]:
-                    if card["id"] not in expected or counts[card["id"]] != 1:
-                        continue
-                    value = normalize_text(" ".join(card["fields"].get(field, [])))
-                    for sentence in set(split_sentences(value)):
-                        if len(sentence) >= MIN_REUSED_SENTENCE_LENGTH:
-                            sentence_to_ids.setdefault(sentence, []).append(card["id"])
-                for sentence, item_ids in sentence_to_ids.items():
-                    if len(item_ids) > 1:
-                        preview = sentence[:80] + ("..." if len(sentence) > 80 else "")
-                        errors.append(
-                            f"panels/{field}: reused sentence in {', '.join(item_ids)}: "
-                            f"{preview!r}; rewrite around each panel"
-                        )
-
-            for field, limit in SIMILARITY_LIMITS.items():
-                values = [
-                    (
-                        card["id"],
-                        normalize_text(" ".join(card["fields"].get(field, []))),
+    for panel_id, card in card_by_kind["panels"].items():
+        if panel_id not in manifest_by_kind["panels"]:
+            continue
+        for field in NO_REUSED_SENTENCE_FIELDS:
+            value = card_text(card, field)
+            for phrase in BANNED_PANEL_PHRASES:
+                if phrase in value:
+                    errors.append(
+                        f"panels/{panel_id}/{field}: meta-reporting template phrase "
+                        f"is forbidden: {phrase!r}"
                     )
-                    for card in parser.cards[kind]
-                    if card["id"] in expected and counts[card["id"]] == 1
-                ]
-                for index, (first_id, first_text) in enumerate(values):
-                    if len(first_text) < 80:
-                        continue
-                    for second_id, second_text in values[index + 1 :]:
-                        if len(second_text) < 80:
-                            continue
-                        ratio = difflib.SequenceMatcher(
-                            None, first_text, second_text, autojunk=False
-                        ).ratio()
-                        if ratio >= limit:
-                            errors.append(
-                                f"panels/{field}: {first_id} and {second_id} are too similar "
-                                f"({ratio:.2f} >= {limit:.2f}); rewrite substantively"
-                            )
+
+    for field in NO_REUSED_SENTENCE_FIELDS:
+        sentence_to_ids: dict[str, list[str]] = {}
+        for panel_id, card in card_by_kind["panels"].items():
+            if panel_id not in manifest_by_kind["panels"]:
+                continue
+            for sentence in set(split_sentences(card_text(card, field))):
+                if len(sentence) >= MIN_REUSED_SENTENCE_LENGTH:
+                    sentence_to_ids.setdefault(sentence, []).append(panel_id)
+        for sentence, item_ids in sentence_to_ids.items():
+            if len(item_ids) > 1:
+                preview = sentence[:80] + ("..." if len(sentence) > 80 else "")
+                errors.append(
+                    f"panels/{field}: reused sentence in {', '.join(item_ids)}: "
+                    f"{preview!r}; rewrite around each panel"
+                )
+
+    for field, limit in SIMILARITY_LIMITS.items():
+        values = [
+            (panel_id, card_text(card, field))
+            for panel_id, card in card_by_kind["panels"].items()
+            if panel_id in manifest_by_kind["panels"]
+        ]
+        for index, (first_id, first_text) in enumerate(values):
+            if len(first_text) < 80:
+                continue
+            for second_id, second_text in values[index + 1 :]:
+                if len(second_text) < 80:
+                    continue
+                ratio = difflib.SequenceMatcher(
+                    None, first_text, second_text, autojunk=False
+                ).ratio()
+                if ratio >= limit:
+                    errors.append(
+                        f"panels/{field}: {first_id} and {second_id} are too similar "
+                        f"({ratio:.2f} >= {limit:.2f}); rewrite substantively"
+                    )
+    return errors
+
+
+def resolve_local_image(src: str, html_dir: Path) -> Path | None:
+    if src.startswith("data:"):
+        return None
+    parsed = urlparse(src)
+    if parsed.scheme in {"http", "https"} or src.startswith("//"):
+        return Path("__external_image_is_forbidden__")
+    if parsed.scheme == "file":
+        value = unquote(parsed.path)
+        if re.match(r"^/[A-Za-z]:/", value):
+            value = value[1:]
+        return Path(value)
+    if parsed.scheme:
+        return Path("__unsupported_image_scheme__")
+    return (html_dir / unquote(parsed.path)).resolve()
+
+
+def validate_media_and_layout(
+    parser: StructuredReportParser, html: str, html_path: Path
+) -> list[str]:
+    errors: list[str] = []
+    if parser.images_outside_figures:
+        errors.append(
+            f"Images outside figure groups are forbidden; found {len(parser.images_outside_figures)}"
+        )
+    for item in parser.forbidden_media:
+        errors.append(f"Alternative or CSS media is forbidden: {item}")
+    if re.search(r"background-image\s*:|url\s*\(", html, re.I):
+        errors.append("CSS url(...) or background-image media is forbidden")
+
+    for card in parser.cards["figures"]:
+        for image in card["images"]:
+            src = image.get("src", "")
+            if not src:
+                continue
+            local = resolve_local_image(src, html_path.parent)
+            if local is not None and not local.is_file():
+                errors.append(
+                    f"figures/{card['id']}: image source does not exist or is not local: {src}"
+                )
+
+    required_css = (
+        (r"\.figure-reader\s*\{", ".figure-reader rule"),
+        (r"\.bilingual-grid\s*\{", ".bilingual-grid rule"),
+        (r"grid-template-columns\s*:", "grid-template-columns"),
+        (r"@media\s*\(", "responsive @media rule"),
+    )
+    for pattern, label in required_css:
+        if not re.search(pattern, html, re.I):
+            errors.append(f"Missing required layout CSS: {label}")
     return errors
 
 
@@ -353,12 +878,13 @@ def validate_report(manifest_path: Path, html_path: Path) -> list[str]:
 
     errors = validate_manifest(manifest)
     errors.extend(validate_cards(manifest, parser))
+    errors.extend(validate_media_and_layout(parser, html, html_path.resolve()))
     return errors
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Validate manifest coverage and structured teaching fields in a report."
+        description="Validate whole-figure layout, bilingual text, and structured teaching cards."
     )
     parser.add_argument("manifest", type=Path, help="Temporary report manifest JSON")
     parser.add_argument("html", type=Path, help="Draft or final HTML report")
@@ -374,7 +900,9 @@ def main() -> int:
     manifest = load_manifest(args.manifest.resolve())
     print(
         "Report validation passed: "
+        f"{len(manifest['figures'])} figures, "
         f"{len(manifest['panels'])} panels, "
+        f"{len(manifest['texts'])} bilingual text units, "
         f"{len(manifest['tables'])} tables, "
         f"{len(manifest['methods'])} methods"
     )

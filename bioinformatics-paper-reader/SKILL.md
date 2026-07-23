@@ -1,6 +1,6 @@
 ---
 name: bioinformatics-paper-reader
-description: Deeply read, teach, and audit bioinformatics and omics research papers from PDFs, supplements, DOI links, article text, code repositories, or data accessions. Use for GWAS/SNP and Mendelian-randomization studies; bulk, single-cell, spatial, and ATAC sequencing; proteomics, metabolomics, multi-omics, machine learning, network pharmacology, molecular docking, virtual screening, molecular dynamics, and virtual knockout or perturbation studies. First identify the paper's actual analysis modules and ask the user to confirm them, then produce a Chinese panel-by-panel teaching report, exact method/parameter/software ledger, Discussion and citation analysis, reproducibility audit, and objective figure/table workload inventory.
+description: Deeply read, translate, teach, and audit bioinformatics and omics research papers from PDFs, supplements, DOI links, article text, code repositories, or data accessions. Use for GWAS/SNP and Mendelian-randomization studies; bulk, single-cell, spatial, and ATAC sequencing; proteomics, metabolomics, multi-omics, machine learning, network pharmacology, molecular docking, virtual screening, molecular dynamics, and virtual knockout or perturbation studies. First identify the paper's actual analysis modules and ask the user to confirm them, then produce a Chinese teaching report with Abstract, Results, Discussion, and Conclusion source-text translations; whole-figure left/text-right readers with panel-by-panel explanations; exact method/parameter/software cards; reproducibility audit; and an objective figure/table workload inventory.
 ---
 
 # Bioinformatics Paper Reader
@@ -44,6 +44,7 @@ If a confirmed method is not covered, derive a paper-specific audit from `refere
 - Use `Reported`, `Derived`, `Inferred`, `NR`, `Unclear`, and `Unverified` exactly as defined in `references/core.md`.
 - Locate important facts by page, section, figure, panel, table, supplement, code file, or data accession.
 - Do not fill missing paper methods with customary practice.
+- Transcribe the paper's Abstract, every Results passage that states or supports a conclusion, the complete Discussion, and the formal Conclusion when present. Preserve source order and attach page/section/paragraph locators before translating or evaluating them.
 
 ### Pass 2: Logic and Consistency
 
@@ -61,22 +62,32 @@ If a confirmed method is not covered, derive a paper-specific audit from `refere
 ### Pass 4: Figures and Tables
 
 - Follow `references/figures-tables.md` without exception.
-- Explain every main figure and every subfigure/panel separately in order.
+- Explain every main figure and every subfigure/panel separately in order, but organize all panel explanations under one whole-figure section.
 - Never merge Figure 2A, 2B, and 2C into one generic paragraph.
 - If a composite has no labels, identify each visually distinct subfigure by position and explain it separately while marking the local label `Derived`.
-- Extract the actual figure region at readable resolution. Do not use a full PDF page as the only image when the figure occupies only part of that page.
-- Add a readable panel crop beside an individual panel explanation when the complete multi-panel figure is too dense for its axes, labels, legend, or annotations to be read.
-- Embed figures and necessary panel crops beside their explanations in the final HTML.
+- Extract each actual whole-figure region at readable resolution. Do not use a full PDF page as the image when the figure occupies only part of that page.
+- Embed exactly one complete image for each numbered figure. Do not create or embed separate panel crops, thumbnails, or repeated copies of the figure.
+- Place the complete figure in the left column and its corresponding Results source passage, Chinese translation, sequential A/B/C explanations, integrated conclusion, teaching, and limitations in the right column. Stack the columns on narrow screens.
 
-### Pass 5: Deliverables
+### Pass 5: Source Text and Translation
+
+- Follow the text-unit contract in `references/report-manifest.md`.
+- Show the complete Abstract as original text and faithful Chinese translation, followed by paper-specific teaching and a claims-to-evidence map.
+- Map each conclusion-bearing Results passage to its main figure when applicable. Show the exact original passage, Chinese translation, conclusion, evidence source, and interpretation boundary inside that figure's right column. Keep unmapped Results passages in source order in a standalone bilingual Results subsection.
+- Cover the complete Discussion in source order using paragraph-level or stable argument units. For each unit show original text, Chinese translation, the author's argument, its link to this paper's evidence, and useful cited literature or critique.
+- Show the formal Conclusion as original text and translation. If no separate Conclusion exists, use the paper's explicit concluding passage and label the source; never invent one.
+- Translate meaning rather than polishing away hedges, uncertainty, negation, modality, effect direction, or statistical qualifiers. Preserve gene symbols, software names, units, thresholds, and citation markers.
+
+### Pass 6: Deliverables
 
 - Create only the files required by `references/output-contract.md`.
 - Before drafting HTML, create the temporary JSON manifest required by `references/report-manifest.md`; it is the report's completeness contract.
-- Give every panel, table, and distinct method a separate structured HTML card with the manifest ID and all required fields.
-- Use temporary extracted images when needed, but do not retain a final figure directory.
+- Give every figure, panel, source-text unit, table, and distinct method a structured HTML element with the manifest ID and all required fields. Give every reported or missing-to-reproduce setting its own manifest-backed parameter item inside the method card. Nest panel cards and figure-linked Results text units inside their whole-figure group.
+- Use temporary extracted whole-figure images when needed, but do not create panel crops or retain a final figure directory.
+- After drafting, reopen the rendered paper and supplement and perform the independent source-first coverage pass required by `references/report-manifest.md`. Reconcile source counts and items against both manifest and report before running validation.
 - Run `scripts/validate_report.py` against the draft HTML and manifest. Fix every failure; do not bypass or weaken validation.
 - Run `scripts/finalize_report.py --manifest <manifest.json>` only after validation succeeds. Finalization must re-run the manifest validation before embedding images.
-- Open and visually inspect the final HTML for legibility, correct panel order, complete images, and non-overlapping text.
+- Open and visually inspect the final HTML at desktop and narrow widths for legibility, correct panel order, exactly one complete image per figure, faithful source-text mapping, readable two-column layout, and non-overlapping text.
 
 ## Parallel Work
 
@@ -84,8 +95,11 @@ Use parallel subagents only when the user and runtime permit it. Keep the same m
 
 ## Hard Constraints
 
-- Do not skip, merge, or collectively summarize labeled main-figure panels.
+- Do not skip, merge, or collectively summarize labeled main-figure panels; separate explanation does not mean a separate image or crop.
 - Do not merge supplementary panels or use grouped identifiers such as `8A-B`, `8A/8B`, or `8A and 8B`.
+- Do not crop, embed, or repeat individual panel images. Use one complete image per numbered main or supplementary figure.
+- Do not omit, paraphrase in place of, or silently shorten the required original Abstract, conclusion-bearing Results passages, Discussion, or Conclusion. Mark unreadable or unavailable text explicitly.
+- Do not mistranslate association as causation or strengthen hedged author language.
 - Do not treat a compressed methods summary table as a substitute for complete method cards and parameter teaching.
 - Do not preselect teaching topics or chart types before reading the actual paper.
 - Do not call computational prediction experimental validation.

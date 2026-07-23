@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for the structured report validator."""
+"""Self-test for the whole-figure bilingual report validator."""
 
 from __future__ import annotations
 
@@ -12,23 +12,73 @@ from pathlib import Path
 from validate_report import validate_report
 
 
-def field(name: str, length: int, evidence: bool = False) -> str:
+def field(name: str, length: int, marker: str, evidence: bool = False) -> str:
     prefix = "Reported: " if evidence else ""
-    return f'<div data-field="{name}">{prefix}{"x" * length}</div>'
+    return f'<div data-field="{name}">{prefix}{name} {marker * length}</div>'
 
 
-def valid_html() -> str:
-    panel_fields = {
-        "visual-evidence": 30,
-        "purpose": 24,
-        "data-unit": 24,
-        "how-to-read": 48,
-        "reported-method": 36,
-        "direct-result": 30,
-        "conclusion-meaning": 42,
-        "article-specific-teaching": 90,
-        "limitations": 42,
-        "logic-connection": 30,
+PANEL_FIELDS = {
+    "visual-evidence": 30,
+    "purpose": 24,
+    "data-unit": 24,
+    "how-to-read": 48,
+    "reported-method": 36,
+    "direct-result": 30,
+    "conclusion-meaning": 42,
+    "article-specific-teaching": 90,
+    "limitations": 42,
+    "logic-connection": 30,
+}
+
+
+def panel_card(panel_id: str, marker: str = "p") -> str:
+    fields = "".join(
+        field(name, length, marker, name == "reported-method")
+        for name, length in PANEL_FIELDS.items()
+    )
+    return f'<section data-panel-id="{panel_id}">{fields}</section>'
+
+
+def text_card(text_id: str, kind: str, marker: str) -> str:
+    kind_fields = {
+        "abstract": {"plain-language-meaning": 45, "claims-evidence-map": 50},
+        "result": {"conclusion": 35, "evidence-source": 35, "interpretation-boundary": 42},
+        "discussion": {"author-argument": 42, "evidence-link": 42, "citations-critique": 42},
+        "conclusion": {"supported-conclusion": 42, "evidence-boundary": 42},
+    }
+    text_lengths = {
+        "abstract": (220, 120),
+        "result": (45, 45),
+        "discussion": (80, 50),
+        "conclusion": (45, 45),
+    }
+    original_length, translation_length = text_lengths[kind]
+    original = field("original", original_length, marker).replace(
+        'data-field="original"', 'class="original" data-field="original"'
+    )
+    translation = field("translation", translation_length, marker.upper()).replace(
+        'data-field="translation"', 'class="translation" data-field="translation"'
+    )
+    content = field("source-locator", 24, marker, True)
+    if kind == "result":
+        content += original + translation
+        classes = "text-card"
+    else:
+        content += '<div class="bilingual-grid">' + original + translation + "</div>"
+        classes = "text-card bilingual"
+    content += "".join(
+        field(name, length, marker) for name, length in kind_fields[kind].items()
+    )
+    return f'<section class="{classes}" data-text-id="{text_id}">{content}</section>'
+
+
+def valid_html(extra_panel: str = "") -> str:
+    figure_fields = {
+        "figure-role": 24,
+        "panel-inventory": 18,
+        "integrated-conclusion": 36,
+        "evidence-boundary": 36,
+        "logic-connection": 28,
     }
     table_fields = {
         "question": 24,
@@ -52,43 +102,102 @@ def valid_html() -> str:
         "reproduction-steps": 70,
     }
 
-    def fields(values: dict[str, int], evidence_names: set[str]) -> str:
-        return "".join(
-            field(name, length, name in evidence_names) for name, length in values.items()
-        )
-
+    figure = (
+        '<section class="figure-group" data-figure-id="fig-1" data-layout="figure-left-text-right">'
+        '<div class="figure-reader"><div class="figure-visual">'
+        '<img src="whole.png" alt="Complete Figure 1" data-image-role="complete-figure">'
+        '</div><div class="figure-commentary">'
+        + "".join(field(name, length, "f") for name, length in figure_fields.items())
+        + text_card("result-fig-1-1", "result", "r")
+        + panel_card("fig-1a")
+        + extra_panel
+        + "</div></div></section>"
+    )
+    table = '<section data-table-id="table-1">' + "".join(
+        field(name, length, "t", name == "reported-method")
+        for name, length in table_fields.items()
+    ) + "</section>"
+    method_parts = []
+    for name, length in method_fields.items():
+        if name == "parameters":
+            method_parts.append(
+                '<div data-field="parameters">Reported: parameters '
+                + "m" * length
+                + '<div data-parameter-id="method-one-settings">'
+                + "Reported: method setting and threshold source details"
+                + "</div></div>"
+            )
+        else:
+            method_parts.append(field(name, length, "m", name == "software"))
+    method = '<section data-method-id="method-one">' + "".join(method_parts) + "</section>"
     return (
-        "<html><body>"
-        '<section data-panel-id="fig-1a">'
-        + fields(panel_fields, {"reported-method"})
-        + "</section>"
-        '<section data-table-id="table-1">'
-        + fields(table_fields, {"reported-method"})
-        + "</section>"
-        '<section data-method-id="method-one">'
-        + fields(method_fields, {"software", "parameters"})
-        + "</section></body></html>"
+        "<html><head><style>"
+        ".figure-reader {display:grid;grid-template-columns:42% 58%;}"
+        ".bilingual-grid {display:grid;grid-template-columns:1fr 1fr;}"
+        "@media (max-width:900px){.figure-reader,.bilingual-grid{grid-template-columns:1fr;}}"
+        "</style></head><body>"
+        + text_card("abstract", "abstract", "a")
+        + figure
+        + table
+        + text_card("discussion-1", "discussion", "d")
+        + text_card("conclusion", "conclusion", "c")
+        + method
+        + "</body></html>"
     )
 
 
 def main() -> int:
     valid_manifest = {
+        "figures": [
+            {"id": "fig-1", "label": "Figure 1", "kind": "main", "source": "p1"}
+        ],
         "panels": [
-            {"id": "fig-1a", "label": "Figure 1A", "kind": "main", "source": "p1"}
+            {
+                "id": "fig-1a",
+                "label": "Figure 1A",
+                "figure_id": "fig-1",
+                "kind": "main",
+                "source": "p1",
+            }
+        ],
+        "texts": [
+            {"id": "abstract", "label": "Abstract", "kind": "abstract", "source": "p1"},
+            {
+                "id": "result-fig-1-1",
+                "label": "Result for Figure 1",
+                "kind": "result",
+                "figure_id": "fig-1",
+                "source": "p2",
+            },
+            {
+                "id": "discussion-1",
+                "label": "Discussion 1",
+                "kind": "discussion",
+                "source": "p3",
+            },
+            {
+                "id": "conclusion",
+                "label": "Conclusion",
+                "kind": "conclusion",
+                "source": "p4",
+            },
         ],
         "tables": [
             {"id": "table-1", "label": "Table 1", "kind": "main", "source": "p2"}
         ],
-        "methods": [{"id": "method-one", "name": "Method one", "source": "Methods"}],
-    }
-    invalid_manifest = {
-        **valid_manifest,
-        "panels": [
+        "methods": [
             {
-                "id": "fig-8a-b",
-                "label": "Figure 8A-B",
-                "kind": "main",
-                "source": "p8",
+                "id": "method-one",
+                "name": "Method one",
+                "source": "Methods",
+                "parameter_items": [
+                    {
+                        "id": "method-one-settings",
+                        "name": "method setting",
+                        "source": "Methods",
+                        "state": "Reported",
+                    }
+                ],
             }
         ],
     }
@@ -97,6 +206,7 @@ def main() -> int:
         root = Path(temp_dir)
         manifest_path = root / "manifest.json"
         html_path = root / "report.html"
+        (root / "whole.png").write_bytes(b"test-image")
 
         manifest_path.write_text(json.dumps(valid_manifest), encoding="utf-8")
         html_path.write_text(valid_html(), encoding="utf-8")
@@ -125,65 +235,138 @@ def main() -> int:
                 f"stdout={finalized.stdout!r}, stderr={finalized.stderr!r}"
             )
 
-        manifest_path.write_text(json.dumps(invalid_manifest), encoding="utf-8")
-        negative_errors = validate_report(manifest_path, html_path)
-        if not any("Grouped panel entry" in error for error in negative_errors):
-            raise AssertionError(f"Grouped-panel negative test failed: {negative_errors}")
+        invalid_grouped = json.loads(json.dumps(valid_manifest))
+        invalid_grouped["panels"][0]["id"] = "fig-1a-b"
+        invalid_grouped["panels"][0]["label"] = "Figure 1A-B"
+        manifest_path.write_text(json.dumps(invalid_grouped), encoding="utf-8")
+        grouped_errors = validate_report(manifest_path, html_path)
+        if not any("Grouped panel entry" in error for error in grouped_errors):
+            raise AssertionError(f"Grouped-panel negative test failed: {grouped_errors}")
 
         manifest_path.write_text(json.dumps(valid_manifest), encoding="utf-8")
-        html_path.write_text("<html><body><h1>Old unstructured report</h1></body></html>", encoding="utf-8")
+        html_path.write_text("<html><body><h1>Old report</h1></body></html>", encoding="utf-8")
         missing_errors = validate_report(manifest_path, html_path)
-        if not any("Missing panels card" in error for error in missing_errors):
+        if not any("Missing figures card" in error for error in missing_errors):
             raise AssertionError(f"Unstructured-report negative test failed: {missing_errors}")
 
-        duplicate_manifest = {
-            **valid_manifest,
-            "panels": [
-                {"id": "fig-1a", "label": "Figure 1A", "kind": "main", "source": "p1"},
-                {"id": "fig-1b", "label": "Figure 1B", "kind": "main", "source": "p1"},
-            ],
-        }
-        duplicate_html = valid_html().replace(
-            "</body>",
-            valid_html().split('<section data-panel-id="fig-1a">', 1)[1]
-            .split("</section>", 1)[0]
-            .join(['<section data-panel-id="fig-1b">', "</section>"])
-            + "</body>",
+        two_images = valid_html().replace(
+            '<img src="whole.png" alt="Complete Figure 1" data-image-role="complete-figure">',
+            '<img src="whole.png" alt="Complete Figure 1" data-image-role="complete-figure"><img src="whole.png" alt="Repeated Figure 1">',
+        )
+        html_path.write_text(two_images, encoding="utf-8")
+        image_errors = validate_report(manifest_path, html_path)
+        if not any("expected exactly one complete image" in error for error in image_errors):
+            raise AssertionError(f"Repeated-image negative test failed: {image_errors}")
+
+        panel_crop = valid_html().replace(
+            '<section data-panel-id="fig-1a">',
+            '<section data-panel-id="fig-1a"><img src="whole.png" alt="Panel crop">',
+        )
+        html_path.write_text(panel_crop, encoding="utf-8")
+        crop_errors = validate_report(manifest_path, html_path)
+        if not any("panel crops or images are forbidden" in error for error in crop_errors):
+            raise AssertionError(f"Panel-crop negative test failed: {crop_errors}")
+
+        outside_image = valid_html().replace(
+            "<body>", '<body><img src="whole.png" alt="Outside figure">', 1
+        )
+        html_path.write_text(outside_image, encoding="utf-8")
+        outside_errors = validate_report(manifest_path, html_path)
+        if not any("Images outside figure groups are forbidden" in error for error in outside_errors):
+            raise AssertionError(f"Outside-image negative test failed: {outside_errors}")
+
+        missing_image = valid_html().replace('src="whole.png"', 'src="missing.png"', 1)
+        html_path.write_text(missing_image, encoding="utf-8")
+        missing_image_errors = validate_report(manifest_path, html_path)
+        if not any("image source does not exist" in error for error in missing_image_errors):
+            raise AssertionError(f"Missing-image negative test failed: {missing_image_errors}")
+
+        result = text_card("result-fig-1-1", "result", "r")
+        nested_result = result[:-10] + panel_card("fig-1a") + "</section>"
+        nested_panel = valid_html().replace(result + panel_card("fig-1a"), nested_result, 1)
+        html_path.write_text(nested_panel, encoding="utf-8")
+        nested_errors = validate_report(manifest_path, html_path)
+        if not any("must be a direct child card" in error for error in nested_errors):
+            raise AssertionError(f"Nested-card negative test failed: {nested_errors}")
+
+        unmapped_manifest = json.loads(json.dumps(valid_manifest))
+        del unmapped_manifest["texts"][1]["figure_id"]
+        manifest_path.write_text(json.dumps(unmapped_manifest), encoding="utf-8")
+        html_path.write_text(valid_html(), encoding="utf-8")
+        mapping_errors = validate_report(manifest_path, html_path)
+        if not any("expected direct parent figure none" in error for error in mapping_errors):
+            raise AssertionError(f"Figure-text mapping negative test failed: {mapping_errors}")
+
+        manifest_path.write_text(json.dumps(valid_manifest), encoding="utf-8")
+        no_translation = valid_html().replace(
+            field("translation", 50, "D").replace(
+                'data-field="translation"', 'class="translation" data-field="translation"'
+            ),
+            '<div class="translation" data-field="translation"></div>',
+            1,
+        )
+        html_path.write_text(no_translation, encoding="utf-8")
+        translation_errors = validate_report(manifest_path, html_path)
+        if not any("missing field 'translation'" in error for error in translation_errors):
+            raise AssertionError(f"Missing-translation negative test failed: {translation_errors}")
+
+        original = field("original", 45, "c").replace(
+            'data-field="original"', 'class="original" data-field="original"'
+        )
+        translation = field("translation", 45, "C").replace(
+            'data-field="translation"', 'class="translation" data-field="translation"'
+        )
+        identical_translation = (
+            '<div class="translation" data-field="translation">'
+            + original.split(">", 1)[1].rsplit("</div>", 1)[0]
+            + "</div>"
+        )
+        html_path.write_text(
+            valid_html().replace(translation, identical_translation, 1), encoding="utf-8"
+        )
+        identical_errors = validate_report(manifest_path, html_path)
+        if not any("translation is identical" in error for error in identical_errors):
+            raise AssertionError(f"Identical-translation negative test failed: {identical_errors}")
+
+        hidden_translation = valid_html().replace(
+            'class="translation" data-field="translation">translation D',
+            'class="translation" data-field="translation" hidden>translation D',
+            1,
+        )
+        html_path.write_text(hidden_translation, encoding="utf-8")
+        hidden_errors = validate_report(manifest_path, html_path)
+        if not any("hidden field content is forbidden" in error for error in hidden_errors):
+            raise AssertionError(f"Hidden-translation negative test failed: {hidden_errors}")
+
+        duplicate_translation = valid_html().replace(translation, translation + translation, 1)
+        html_path.write_text(duplicate_translation, encoding="utf-8")
+        duplicate_field_errors = validate_report(manifest_path, html_path)
+        if not any("expected exactly one field, found 2" in error for error in duplicate_field_errors):
+            raise AssertionError(f"Duplicate-field negative test failed: {duplicate_field_errors}")
+
+        missing_parameter = valid_html().replace(
+            ' data-parameter-id="method-one-settings"', "", 1
+        )
+        html_path.write_text(missing_parameter, encoding="utf-8")
+        parameter_errors = validate_report(manifest_path, html_path)
+        if not any("parameter item coverage/order mismatch" in error for error in parameter_errors):
+            raise AssertionError(f"Parameter-coverage negative test failed: {parameter_errors}")
+
+        duplicate_manifest = json.loads(json.dumps(valid_manifest))
+        duplicate_manifest["panels"].append(
+            {
+                "id": "fig-1b",
+                "label": "Figure 1B",
+                "figure_id": "fig-1",
+                "kind": "main",
+                "source": "p1",
+            }
         )
         manifest_path.write_text(json.dumps(duplicate_manifest), encoding="utf-8")
-        html_path.write_text(duplicate_html, encoding="utf-8")
+        html_path.write_text(valid_html(panel_card("fig-1b")), encoding="utf-8")
         duplicate_errors = validate_report(manifest_path, html_path)
         if not any("exact boilerplate reused" in error for error in duplicate_errors):
             raise AssertionError(f"Boilerplate negative test failed: {duplicate_errors}")
-
-        shared_sentence = "This deliberately long teaching sentence is copied across two panels without change"
-        sentence_html = duplicate_html.replace(
-            "x" * 90,
-            shared_sentence + ". Unique ending one " + "x" * 30,
-            1,
-        ).replace(
-            "x" * 90,
-            shared_sentence + ". Unique ending two " + "y" * 30,
-            1,
-        )
-        html_path.write_text(sentence_html, encoding="utf-8")
-        sentence_errors = validate_report(manifest_path, html_path)
-        if not any(shared_sentence[:40] in error for error in sentence_errors):
-            raise AssertionError(f"Reused-sentence negative test failed: {sentence_errors}")
-
-        similar_html = duplicate_html.replace(
-            "x" * 90,
-            "a" * 88 + "bc",
-            1,
-        ).replace(
-            "x" * 90,
-            "a" * 88 + "de",
-            1,
-        )
-        html_path.write_text(similar_html, encoding="utf-8")
-        similar_errors = validate_report(manifest_path, html_path)
-        if not any("too similar" in error for error in similar_errors):
-            raise AssertionError(f"Similarity negative test failed: {similar_errors}")
 
     print("validate_report.py self-test passed")
     return 0

@@ -1,4 +1,4 @@
 interface:
   display_name: "Bioinformatics Paper Reader"
-  short_description: "Panel-level methods and parameter teaching for omics papers"
-  default_prompt: "Use $bioinformatics-paper-reader to confirm this paper's modules, then produce a Chinese report with separate teaching for every panel and complete method and parameter cards."
+  short_description: "Bilingual whole-figure teaching and method audit"
+  default_prompt: "Use $bioinformatics-paper-reader to confirm this paper's modules, then create a bilingual whole-figure report with every panel taught in place and complete method and parameter cards."
