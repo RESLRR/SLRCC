@@ -338,6 +338,12 @@ def main() -> int:
         if not any("hidden field content is forbidden" in error for error in hidden_errors):
             raise AssertionError(f"Hidden-translation negative test failed: {hidden_errors}")
 
+        hidden_report = valid_html().replace("<body>", "<body hidden>", 1)
+        html_path.write_text(hidden_report, encoding="utf-8")
+        hidden_report_errors = validate_report(manifest_path, html_path)
+        if not any("hidden cards are forbidden" in error for error in hidden_report_errors):
+            raise AssertionError(f"Hidden-ancestor negative test failed: {hidden_report_errors}")
+
         duplicate_translation = valid_html().replace(translation, translation + translation, 1)
         html_path.write_text(duplicate_translation, encoding="utf-8")
         duplicate_field_errors = validate_report(manifest_path, html_path)
@@ -351,6 +357,19 @@ def main() -> int:
         parameter_errors = validate_report(manifest_path, html_path)
         if not any("parameter item coverage/order mismatch" in error for error in parameter_errors):
             raise AssertionError(f"Parameter-coverage negative test failed: {parameter_errors}")
+
+        fake_parameter = valid_html().replace(
+            ' data-parameter-id="method-one-settings"', "", 1
+        ).replace(
+            '<section data-method-id="method-one">',
+            '<section data-method-id="method-one">'
+            '<span data-parameter-id="method-one-settings"></span>',
+            1,
+        )
+        html_path.write_text(fake_parameter, encoding="utf-8")
+        fake_parameter_errors = validate_report(manifest_path, html_path)
+        if not any("marker must be inside" in error for error in fake_parameter_errors):
+            raise AssertionError(f"Fake-parameter negative test failed: {fake_parameter_errors}")
 
         duplicate_manifest = json.loads(json.dumps(valid_manifest))
         duplicate_manifest["panels"].append(

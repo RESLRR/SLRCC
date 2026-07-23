@@ -159,17 +159,36 @@ def split_sentences(value: str) -> list[str]:
     ]
 
 
+def attrs_hidden(attrs: dict[str, str]) -> bool:
+    style = attrs.get("style", "").replace(" ", "").lower()
+    return (
+        "hidden" in attrs
+        or attrs.get("aria-hidden", "").lower() == "true"
+        or "display:none" in style
+        or "visibility:hidden" in style
+    )
+
+
 class StructuredReportParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.cards: dict[str, list[dict[str, Any]]] = {key: [] for key in CARD_ATTRS}
         self.active_card: dict[str, Any] | None = None
         self.active_field: str | None = None
+        self.active_parameter: dict[str, Any] | None = None
         self.current_figure: str | None = None
+        self.effective_hidden = False
         self.images_outside_figures: list[dict[str, str]] = []
         self.forbidden_media: list[str] = []
         self.stack: list[
-            tuple[str, dict[str, Any] | None, str | None, str | None]
+            tuple[
+                str,
+                dict[str, Any] | None,
+                str | None,
+                dict[str, Any] | None,
+                str | None,
+                bool,
+            ]
         ] = []
 
     def figure_card(self, figure_id: str) -> dict[str, Any] | None:
@@ -180,7 +199,23 @@ class StructuredReportParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr_map = {key: value or "" for key, value in attrs}
-        self.stack.append((tag, self.active_card, self.active_field, self.current_figure))
+        self.stack.append(
+            (
+                tag,
+                self.active_card,
+                self.active_field,
+                self.active_parameter,
+                self.current_figure,
+                self.effective_hidden,
+            )
+        )
+        tag_effective_hidden = self.effective_hidden or attrs_hidden(attr_map)
+        void_tag = tag.lower() in {
+            "area", "base", "br", "col", "embed", "hr", "img", "input",
+            "link", "meta", "param", "source", "track", "wbr",
+        }
+        if not void_tag:
+            self.effective_hidden = tag_effective_hidden
 
         card_match: tuple[str, str] | None = None
         for kind, attr_name in CARD_ATTRS.items():
@@ -202,12 +237,13 @@ class StructuredReportParser(HTMLParser):
                 "parent_card_kind": parent_card_kind,
                 "parent_card_id": parent_card_id,
                 "inside_field": self.active_field is not None,
+                "effective_hidden": tag_effective_hidden,
                 "image_count": 0,
                 "images": [],
                 "field_counts": Counter(),
                 "hidden_fields": set(),
                 "classes": set(),
-                "parameter_ids": [],
+                "parameter_items": [],
             }
             self.cards[kind].append(card)
             self.active_card = card
@@ -220,23 +256,11 @@ class StructuredReportParser(HTMLParser):
             self.active_field = field
             self.active_card["fields"].setdefault(field, [])
             self.active_card["field_counts"][field] += 1
-            style = attr_map.get("style", "").replace(" ", "").lower()
-            if (
-                "hidden" in attr_map
-                or attr_map.get("aria-hidden", "").lower() == "true"
-                or "display:none" in style
-                or "visibility:hidden" in style
-            ):
+            if tag_effective_hidden:
                 self.active_card["hidden_fields"].add(field)
 
         if self.active_card is not None and self.active_field is not None:
-            style = attr_map.get("style", "").replace(" ", "").lower()
-            if (
-                "hidden" in attr_map
-                or attr_map.get("aria-hidden", "").lower() == "true"
-                or "display:none" in style
-                or "visibility:hidden" in style
-            ):
+            if tag_effective_hidden:
                 self.active_card["hidden_fields"].add(self.active_field)
 
         classes = set(attr_map.get("class", "").split())
@@ -246,21 +270,32 @@ class StructuredReportParser(HTMLParser):
                 self.active_card["kind"] == "methods"
                 and "data-parameter-id" in attr_map
             ):
-                self.active_card["parameter_ids"].append(
-                    attr_map["data-parameter-id"].strip()
-                )
+                parameter = {
+                    "id": attr_map["data-parameter-id"].strip(),
+                    "field": self.active_field,
+                    "hidden": tag_effective_hidden,
+                    "text": [],
+                }
+                self.active_card["parameter_items"].append(parameter)
+                self.active_parameter = parameter
 
         if tag.lower() == "img":
             if self.current_figure:
                 figure = self.figure_card(self.current_figure)
                 if figure is not None:
                     figure["image_count"] += 1
-                    figure["images"].append(attr_map)
+                    figure["images"].append(
+                        {**attr_map, "_effective_hidden": str(tag_effective_hidden)}
+                    )
             else:
-                self.images_outside_figures.append(attr_map)
+                self.images_outside_figures.append(
+                    {**attr_map, "_effective_hidden": str(tag_effective_hidden)}
+                )
             if self.active_card is not None and self.active_card["kind"] != "figures":
                 self.active_card["image_count"] += 1
-                self.active_card["images"].append(attr_map)
+                self.active_card["images"].append(
+                    {**attr_map, "_effective_hidden": str(tag_effective_hidden)}
+                )
 
         style = attr_map.get("style", "").lower()
         if tag.lower() in {"svg", "image", "object", "embed", "canvas"} or (
@@ -277,17 +312,30 @@ class StructuredReportParser(HTMLParser):
         if not self.stack:
             return
         while self.stack:
-            opened_tag, previous_card, previous_field, previous_figure = self.stack.pop()
+            (
+                opened_tag,
+                previous_card,
+                previous_field,
+                previous_parameter,
+                previous_figure,
+                previous_hidden,
+            ) = self.stack.pop()
             self.active_card = previous_card
             self.active_field = previous_field
+            self.active_parameter = previous_parameter
             self.current_figure = previous_figure
+            self.effective_hidden = previous_hidden
             if opened_tag == tag:
                 break
 
     def handle_data(self, data: str) -> None:
         if self.active_card is None or self.active_field is None:
+            if self.active_parameter is not None:
+                self.active_parameter["text"].append(data)
             return
         self.active_card["fields"][self.active_field].append(data)
+        if self.active_parameter is not None:
+            self.active_parameter["text"].append(data)
 
 
 def load_manifest(path: Path) -> dict[str, list[dict[str, Any]]]:
@@ -483,16 +531,6 @@ def card_text(card: dict[str, Any], field: str) -> str:
     return normalize_text(" ".join(card["fields"].get(field, [])))
 
 
-def attrs_hidden(attrs: dict[str, str]) -> bool:
-    style = attrs.get("style", "").replace(" ", "").lower()
-    return (
-        "hidden" in attrs
-        or attrs.get("aria-hidden", "").lower() == "true"
-        or "display:none" in style
-        or "visibility:hidden" in style
-    )
-
-
 def validate_field(
     kind: str,
     item_id: str,
@@ -549,7 +587,7 @@ def validate_cards(
         if unexpected:
             errors.append(f"Unexpected {kind} cards not in manifest: {', '.join(unexpected)}")
         for card in parser.cards[kind]:
-            if attrs_hidden(card["attrs"]):
+            if card["effective_hidden"]:
                 errors.append(f"{kind}/{card['id']}: hidden cards are forbidden")
 
     for kind, field_map in REQUIRED_FIELDS.items():
@@ -631,13 +669,7 @@ def validate_cards(
                 errors.append(
                     f"figures/{figure_id}: image must declare data-image-role='complete-figure'"
                 )
-            style = image.get("style", "").replace(" ", "").lower()
-            if (
-                "hidden" in image
-                or image.get("aria-hidden", "").lower() == "true"
-                or "display:none" in style
-                or "visibility:hidden" in style
-            ):
+            if image.get("_effective_hidden", "False").lower() == "true":
                 errors.append(f"figures/{figure_id}: complete image must be visible")
         required_classes = {"figure-group", "figure-reader", "figure-visual", "figure-commentary"}
         missing_classes = sorted(required_classes - card["classes"])
@@ -708,12 +740,38 @@ def validate_cards(
         if entry is None:
             continue
         expected_parameters = [item["id"] for item in entry["parameter_items"]]
-        actual_parameters = card["parameter_ids"]
+        actual_parameters = [item["id"] for item in card["parameter_items"]]
         if actual_parameters != expected_parameters:
             errors.append(
                 f"methods/{method_id}: parameter item coverage/order mismatch; "
                 f"expected {expected_parameters}, found {actual_parameters}"
             )
+        expected_by_id = {item["id"]: item for item in entry["parameter_items"]}
+        for parameter in card["parameter_items"]:
+            parameter_id = parameter["id"]
+            if parameter_id not in expected_by_id:
+                continue
+            if parameter["field"] != "parameters":
+                errors.append(
+                    f"methods/{method_id}/{parameter_id}: parameter marker must be inside "
+                    "the 'parameters' field"
+                )
+            if parameter["hidden"]:
+                errors.append(
+                    f"methods/{method_id}/{parameter_id}: hidden parameter item is forbidden"
+                )
+            value = normalize_text(" ".join(parameter["text"]))
+            if len(value) < 30:
+                errors.append(
+                    f"methods/{method_id}/{parameter_id}: parameter item is too brief "
+                    f"({len(value)} chars; minimum 30)"
+                )
+            state = re.escape(expected_by_id[parameter_id]["state"])
+            if not re.match(rf"^\s*{state}\s*:", value, re.I):
+                errors.append(
+                    f"methods/{method_id}/{parameter_id}: content must start with manifest "
+                    f"state {expected_by_id[parameter_id]['state']}:"
+                )
 
     for figure in manifest["figures"]:
         figure_id = figure["id"]
