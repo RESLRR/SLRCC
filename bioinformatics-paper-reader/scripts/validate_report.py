@@ -919,7 +919,67 @@ def validate_media_and_layout(
     return errors
 
 
-def validate_report(manifest_path: Path, html_path: Path) -> list[str]:
+WORKLOAD_INVENTORY_RE = re.compile(
+    r"<!--\\s*workload-inventory\\s*:\\s*(\\{.*?\\})\\s*-->", re.I | re.S
+)
+WORKLOAD_KEYS = (
+    "main_figures",
+    "main_panels",
+    "main_tables",
+    "supplementary_figures",
+    "supplementary_tables",
+    "analysis_items",
+)
+
+
+def expected_workload_inventory(manifest: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+    main_figures = [item["id"] for item in manifest["figures"] if item["kind"] == "main"]
+    return {
+        "main_figures": main_figures,
+        "main_panels": {
+            figure_id: [
+                panel["id"]
+                for panel in manifest["panels"]
+                if panel.get("figure_id") == figure_id and panel["kind"] == "main"
+            ]
+            for figure_id in main_figures
+        },
+        "main_tables": [item["id"] for item in manifest["tables"] if item["kind"] == "main"],
+        "supplementary_figures": [
+            item["id"] for item in manifest["figures"] if item["kind"] == "supplementary"
+        ],
+        "supplementary_tables": [
+            item["id"] for item in manifest["tables"] if item["kind"] == "supplementary"
+        ],
+        "analysis_items": [item["id"] for item in manifest["methods"]],
+    }
+
+
+def validate_ledger(manifest: dict[str, list[dict[str, Any]]], ledger_path: Path) -> list[str]:
+    try:
+        ledger = ledger_path.read_text(encoding="utf-8-sig")
+    except OSError as exc:
+        return [f"Cannot read Markdown ledger: {exc}"]
+    matches = WORKLOAD_INVENTORY_RE.findall(ledger)
+    if len(matches) != 1:
+        return ["Markdown ledger must contain exactly one workload-inventory JSON comment"]
+    try:
+        actual = json.loads(matches[0])
+    except json.JSONDecodeError as exc:
+        return [f"Invalid workload-inventory JSON: {exc}"]
+    if not isinstance(actual, dict) or set(actual) != set(WORKLOAD_KEYS):
+        return ["workload-inventory keys must exactly match the manifest contract"]
+    expected = expected_workload_inventory(manifest)
+    errors: list[str] = []
+    for key in WORKLOAD_KEYS:
+        if actual.get(key) != expected.get(key):
+            errors.append(
+                f"workload-inventory/{key} mismatch; expected {expected.get(key)}, "
+                f"found {actual.get(key)}"
+            )
+    return errors
+
+def validate_report(manifest_path: Path, html_path: Path, ledger_path: Path | None = None) -> list[str]:
     try:
         manifest = load_manifest(manifest_path)
     except ValueError as exc:
@@ -937,6 +997,8 @@ def validate_report(manifest_path: Path, html_path: Path) -> list[str]:
     errors = validate_manifest(manifest)
     errors.extend(validate_cards(manifest, parser))
     errors.extend(validate_media_and_layout(parser, html, html_path.resolve()))
+    if ledger_path is not None:
+        errors.extend(validate_ledger(manifest, ledger_path.resolve()))
     return errors
 
 
@@ -946,9 +1008,10 @@ def main() -> int:
     )
     parser.add_argument("manifest", type=Path, help="Temporary report manifest JSON")
     parser.add_argument("html", type=Path, help="Draft or final HTML report")
+    parser.add_argument("--ledger", type=Path, required=False, help="Markdown workload ledger")
     args = parser.parse_args()
 
-    errors = validate_report(args.manifest.resolve(), args.html.resolve())
+    errors = validate_report(args.manifest.resolve(), args.html.resolve(), args.ledger)
     if errors:
         print("Report validation failed:", file=sys.stderr)
         for error in errors:
