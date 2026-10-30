@@ -9,7 +9,7 @@ Produce an evidence-grounded, beginner-friendly bilingual deep reader for a clin
 
 ## Shared workflow protocol
 
-Read ../WORKFLOW_GUIDE.md conceptually as the common protocol for this run. Record workflow_kind=biomedical and schema_version=2 in the temporary run manifest. Use the same Inventory -> Extract -> Reconcile -> Audit -> Deliver gates as the bioinformatics workflow, while keeping this reader's clinical evidence explanations and field schema.
+Read WORKFLOW_GUIDE.md as the common protocol for this run. Record workflow_kind=biomedical and schema_version=2 in the temporary run manifest. Use the same Inventory -> Extract -> Reconcile -> Audit -> Deliver gates as the bioinformatics workflow, while keeping this reader's clinical evidence explanations and field schema.
 
 ## Preflight route gate
 
