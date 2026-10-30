@@ -2,3 +2,9 @@ __pycache__/
 *.py[cod]
 .DS_Store
 Thumbs.db
+# Paper-reader temporary and generated outputs
+*_临床精读结果/
+*_生信精读结果/
+*_生物信息学论文精读结果/
+manifest*.json
+figures_tmp/
