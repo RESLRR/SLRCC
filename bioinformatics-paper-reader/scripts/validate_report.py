@@ -920,7 +920,7 @@ def validate_media_and_layout(
 
 
 WORKLOAD_INVENTORY_RE = re.compile(
-    r"<!--\\s*workload-inventory\\s*:\\s*(\\{.*?\\})\\s*-->", re.I | re.S
+    r"<!--\s*workload-inventory\s*:\s*(\{.*?\})\s*-->", re.I | re.S
 )
 WORKLOAD_KEYS = (
     "main_figures",
