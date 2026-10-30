@@ -16,13 +16,15 @@ Do not keep a final figure directory. Temporary whole-figure extraction is allow
 
 Use UTF-8, inline CSS, no external fonts/scripts/styles, a table of contents, anchors, return-to-top navigation, print-friendly layout, and responsive images and tables. Embed images as data URIs before delivery.
 
-Use restrained status colors:
+Use restrained semantic colors:
 
 - green: directly supported fact;
 - blue: paper-specific teaching;
 - yellow: caution or incomplete reporting;
 - red: methodological risk or overclaiming;
-- gray: `NR`, `Unclear`, or `Unverified`.
+- gray: evidence-state explanation or unresolved material.
+
+For this workflow, the validator permits the compact evidence-state prefixes used in method and parameter fields and the ledger. Keep them tied to a concrete source and consequence; do not use a status code as a substitute for an explanation.
 
 Required sections:
 
