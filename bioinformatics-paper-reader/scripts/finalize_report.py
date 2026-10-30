@@ -67,13 +67,20 @@ def main() -> int:
         type=Path,
         help="Temporary report manifest JSON; finalization stops if validation fails",
     )
+    parser.add_argument(
+        "--ledger",
+        required=True,
+        type=Path,
+        help="Markdown workload ledger; finalization stops if validation fails",
+    )
     args = parser.parse_args()
 
     source = args.input.resolve()
     destination = args.output.resolve()
     manifest = args.manifest.resolve()
+    ledger = args.ledger.resolve()
 
-    validation_errors = validate_report(manifest, source)
+    validation_errors = validate_report(manifest, source, ledger)
     if validation_errors:
         print("Report validation failed before finalization:", file=sys.stderr)
         for error in validation_errors:
