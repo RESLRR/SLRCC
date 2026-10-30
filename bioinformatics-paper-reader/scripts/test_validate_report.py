@@ -207,10 +207,22 @@ def main() -> int:
         manifest_path = root / "manifest.json"
         html_path = root / "report.html"
         (root / "whole.png").write_bytes(b"test-image")
+        ledger_path = root / "ledger.md"
 
         manifest_path.write_text(json.dumps(valid_manifest), encoding="utf-8")
+        ledger_path.write_text(
+            "<!-- workload-inventory:\n"
+            "{\"main_figures\":[\"fig-1\"],"
+            "\"main_panels\":{\"fig-1\":[\"fig-1a\"]},"
+            "\"main_tables\":[\"table-1\"],"
+            "\"supplementary_figures\":[],"
+            "\"supplementary_tables\":[],"
+            "\"analysis_items\":[\"method-one\"]}\n"
+            "-->\n",
+            encoding="utf-8",
+        )
         html_path.write_text(valid_html(), encoding="utf-8")
-        positive_errors = validate_report(manifest_path, html_path)
+        positive_errors = validate_report(manifest_path, html_path, ledger_path)
         if positive_errors:
             raise AssertionError(f"Positive test failed: {positive_errors}")
 
@@ -224,6 +236,8 @@ def main() -> int:
                 str(final_path),
                 "--manifest",
                 str(manifest_path),
+                "--ledger",
+                str(ledger_path),
             ],
             capture_output=True,
             text=True,
