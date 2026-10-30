@@ -226,6 +226,16 @@ def main() -> int:
         if positive_errors:
             raise AssertionError(f"Positive test failed: {positive_errors}")
 
+        bad_ledger = ledger_path.read_text(encoding="utf-8").replace("fig-1a", "fig-1b")
+        ledger_path.write_text(bad_ledger, encoding="utf-8")
+        ledger_errors = validate_report(manifest_path, html_path, ledger_path)
+        if not any("workload-inventory/main_panels mismatch" in error for error in ledger_errors):
+            raise AssertionError(f"Ledger mismatch negative test failed: {ledger_errors}")
+        ledger_path.write_text(
+            ledger_path.read_text(encoding="utf-8").replace("fig-1b", "fig-1a"),
+            encoding="utf-8",
+        )
+
         final_path = root / "final.html"
         finalize_path = Path(__file__).with_name("finalize_report.py")
         finalized = subprocess.run(
