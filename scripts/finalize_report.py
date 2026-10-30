@@ -16,7 +16,8 @@ from validate_report import validate_report
 
 IMG_RE = re.compile(r'(<img\b[^>]*?\bsrc=["\'])([^"\']+)(["\'])', re.IGNORECASE)
 EXTERNAL_RE = re.compile(
-    r'\bsrc=["\'](?:https?:)?//|@import\s+url\(|url\(["\']?(?:https?:)?//',
+    r'<(?:link|script|img|source|video|audio)\b[^>]+(?:src|href)=["\'](?:https?:)?//'
+    r'|@import\s+url\(|url\(["\']?(?:https?:)?//',
     re.IGNORECASE,
 )
 

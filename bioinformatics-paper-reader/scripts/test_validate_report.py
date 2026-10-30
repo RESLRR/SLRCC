@@ -207,12 +207,34 @@ def main() -> int:
         manifest_path = root / "manifest.json"
         html_path = root / "report.html"
         (root / "whole.png").write_bytes(b"test-image")
+        ledger_path = root / "ledger.md"
 
         manifest_path.write_text(json.dumps(valid_manifest), encoding="utf-8")
+        ledger_path.write_text(
+            "<!-- workload-inventory:\n"
+            "{\"main_figures\":[\"fig-1\"],"
+            "\"main_panels\":{\"fig-1\":[\"fig-1a\"]},"
+            "\"main_tables\":[\"table-1\"],"
+            "\"supplementary_figures\":[],"
+            "\"supplementary_tables\":[],"
+            "\"analysis_items\":[\"method-one\"]}\n"
+            "-->\n",
+            encoding="utf-8",
+        )
         html_path.write_text(valid_html(), encoding="utf-8")
-        positive_errors = validate_report(manifest_path, html_path)
+        positive_errors = validate_report(manifest_path, html_path, ledger_path)
         if positive_errors:
             raise AssertionError(f"Positive test failed: {positive_errors}")
+
+        bad_ledger = ledger_path.read_text(encoding="utf-8").replace("fig-1a", "fig-1b")
+        ledger_path.write_text(bad_ledger, encoding="utf-8")
+        ledger_errors = validate_report(manifest_path, html_path, ledger_path)
+        if not any("workload-inventory/main_panels mismatch" in error for error in ledger_errors):
+            raise AssertionError(f"Ledger mismatch negative test failed: {ledger_errors}")
+        ledger_path.write_text(
+            ledger_path.read_text(encoding="utf-8").replace("fig-1b", "fig-1a"),
+            encoding="utf-8",
+        )
 
         final_path = root / "final.html"
         finalize_path = Path(__file__).with_name("finalize_report.py")
@@ -224,6 +246,8 @@ def main() -> int:
                 str(final_path),
                 "--manifest",
                 str(manifest_path),
+                "--ledger",
+                str(ledger_path),
             ],
             capture_output=True,
             text=True,

@@ -38,7 +38,7 @@ Also provide:
 4. methods whose classification remains uncertain;
 5. the exact question: `以上模块识别是否正确？请确认，或告诉我需要增加、删除、合并或调整的模块。`
 
-Stop after the confirmation sheet. Silence is not confirmation.
+Use the confirmation sheet as a gate only when the route is genuinely ambiguous. If one module set is strongly supported and no required source is missing, record auto-confirmed in the run manifest and continue. Ask for confirmation when multiple module sets are plausible, a source is missing, or the choice would change the conditional references loaded. When confirmation is needed, silence is not confirmation.
 
 ## After Confirmation
 

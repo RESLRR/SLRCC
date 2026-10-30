@@ -16,7 +16,8 @@ from validate_report import validate_report
 
 IMG_RE = re.compile(r'(<img\b[^>]*?\bsrc=["\'])([^"\']+)(["\'])', re.IGNORECASE)
 EXTERNAL_RE = re.compile(
-    r'(?:src|href)=["\'](?:https?:)?//|@import\s+url\(|url\(["\']?(?:https?:)?//',
+    r'<(?:link|script|img|source|video|audio)\b[^>]+(?:src|href)=["\'](?:https?:)?//'
+    r'|@import\s+url\(|url\(["\']?(?:https?:)?//',
     re.IGNORECASE,
 )
 
@@ -67,13 +68,20 @@ def main() -> int:
         type=Path,
         help="Temporary report manifest JSON; finalization stops if validation fails",
     )
+    parser.add_argument(
+        "--ledger",
+        required=True,
+        type=Path,
+        help="Markdown workload ledger; finalization stops if validation fails",
+    )
     args = parser.parse_args()
 
     source = args.input.resolve()
     destination = args.output.resolve()
     manifest = args.manifest.resolve()
+    ledger = args.ledger.resolve()
 
-    validation_errors = validate_report(manifest, source)
+    validation_errors = validate_report(manifest, source, ledger)
     if validation_errors:
         print("Report validation failed before finalization:", file=sys.stderr)
         for error in validation_errors:

@@ -5,9 +5,9 @@
 Create only:
 
 ```text
-<paper-short-name>_绮捐缁撴灉/
-|-- 01_涓村簥璁烘枃绮捐鎶ュ憡.html
-`-- 02_鐮旂┒鏂规硶涓庡伐浣滈噺鍙拌处.md
+<paper-short-name>_临床精读结果/
+|-- 01_临床论文精读报告.html
+`-- 02_研究方法与工作量台账.md
 ```
 
 Do not keep a final figure directory. Temporary whole-figure extraction is allowed. Do not create panel-crop files.

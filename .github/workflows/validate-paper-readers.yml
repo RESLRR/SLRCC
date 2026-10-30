@@ -1,0 +1,21 @@
+name: Validate paper-reading workflows
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validators:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run biomedical validator tests
+        run: python scripts/test_validate_report.py
+      - name: Run bioinformatics validator tests
+        run: python bioinformatics-paper-reader/scripts/test_validate_report.py

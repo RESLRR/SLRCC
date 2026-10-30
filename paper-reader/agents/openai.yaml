@@ -1,0 +1,4 @@
+interface:
+  display_name: "Paper Reader Router"
+  short_description: "Route clinical and bioinformatics paper reading"
+  default_prompt: "Use $paper-reader to preflight this paper, route it to the correct specialist reader, and produce a validated bilingual report with a Markdown evidence ledger."
