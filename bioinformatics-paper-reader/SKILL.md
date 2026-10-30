@@ -7,13 +7,17 @@ description: Deeply read, translate, teach, and audit bioinformatics and omics r
 
 Build an evidence-grounded, beginner-friendly deep reader for a bioinformatics paper. Keep this skill independent from `biomedical-paper-reader`; do not load or depend on the clinical skill's references or output rules.
 
+## Shared workflow protocol
+
+Read ../WORKFLOW_GUIDE.md conceptually as the common protocol for this run. Record workflow_kind=bioinformatics and schema_version=2 in the temporary run manifest. Use the same Inventory -> Extract -> Reconcile -> Audit -> Deliver gates, while keeping this reader's module-specific references and field schema.
+
 ## Stage 1: Inventory and Confirm Modules
 
 1. Read `references/core.md` and `references/routing.md`.
 2. Inventory the main paper, supplement, figure legends, tables, code, corrections, and data links.
 3. Inspect enough Methods, Results, figures, and supplement headings to identify all material analysis modules. Treat the user's type label only as a prior.
 4. Return the module-confirmation sheet required by `references/routing.md`.
-5. Ask the user whether the identified modules are correct and stop. Do not begin the full report or create final deliverables before explicit confirmation.
+5. If exactly one module set is strongly supported by the reconnaissance, mark the route auto-confirmed in the run manifest and continue. Ask the user for confirmation only when multiple module sets are plausible, a source is missing, or the later module choice would change the references loaded. When confirmation is needed, stop before full drafting; otherwise do not add an avoidable interaction.
 
 ## Stage 2: Load Confirmed References
 
