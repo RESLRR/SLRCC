@@ -7,6 +7,14 @@ description: Deeply read, translate, teach, and audit biomedical research papers
 
 Produce an evidence-grounded, beginner-friendly bilingual deep reader for a clinical paper. Extract facts before judgment, teach methods where they first appear, and generate one self-contained HTML report plus one Markdown methods/workload ledger.
 
+## Shared workflow protocol
+
+Read ../WORKFLOW_GUIDE.md conceptually as the common protocol for this run. Record workflow_kind=biomedical and schema_version=2 in the temporary run manifest. Use the same Inventory -> Extract -> Reconcile -> Audit -> Deliver gates as the bioinformatics workflow, while keeping this reader's clinical evidence explanations and field schema.
+
+## Preflight route gate
+
+Before loading the clinical references, do one short reconnaissance pass over the paper, supplement, figures, tables, code, and data links. Record the source inventory, the dominant design, the analysis unit, the one-sentence evidence chain, and any missing source. If the paper is clearly clinical or mixed clinical and the source set is sufficient, mark the route auto-confirmed and continue. Ask one focused routing question only when the paper is bioinformatics-dominant, a required source is missing, or the clinical/bioinformatics split would change the references loaded.
+
 ## Route the Paper
 
 1. Treat the user's paper-type label as a prior, not ground truth.
