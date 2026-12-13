@@ -1,4 +1,0 @@
-interface:
-  display_name: "Bioinformatics Paper Reader"
-  short_description: "Bilingual whole-figure teaching and method audit"
-  default_prompt: "Use $bioinformatics-paper-reader to confirm this paper's modules, then create a bilingual whole-figure report with every panel taught in place and complete method and parameter cards."

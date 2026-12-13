@@ -1,0 +1,143 @@
+{
+  "schema_version": 3,
+  "paper_id": "DEMO-R-01",
+  "reread": "虚构示例的核对记录。表 1 显示逐级取子集，正文第 3 段另有逐人排除结果。图 1 的四个分图与补图 S1A 分别核对，图例另列。",
+  "sources": {
+    "P": "read",
+    "S": "read"
+  },
+  "questions": {
+    "Q1": [
+      "P#Introduction ¶1",
+      "P#Introduction ¶2"
+    ]
+  },
+  "supplement": ["S1"],
+  "figures": {
+    "F1": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "S1": [
+      "A"
+    ]
+  },
+  "evidence": {
+    "T1": [
+      "table",
+      "P#Table 1",
+      "bioinformatics",
+      "clinical"
+    ],
+    "F1A": [
+      "panel",
+      "P#Fig. 1A",
+      "clinical"
+    ],
+    "F1B": [
+      "panel",
+      "P#Fig. 1B",
+      "bioinformatics",
+      "clinical"
+    ],
+    "F1C": [
+      "panel",
+      "P#Fig. 1C",
+      "basic",
+      "bioinformatics"
+    ],
+    "F1D": [
+      "panel",
+      "P#Fig. 1D",
+      "basic",
+      "bioinformatics"
+    ],
+    "S1A": [
+      "panel",
+      "S#Fig. S1A",
+      "basic",
+      "clinical"
+    ],
+    "E1": [
+      "result",
+      "P#Results ¶3",
+      "bioinformatics"
+    ]
+  },
+  "methods": {
+    "M1": [
+      "状态定义",
+      "方向与区间"
+    ],
+    "M2": [
+      "比例分母",
+      "同型读数尺度"
+    ],
+    "M3": [
+      "汇总单位"
+    ],
+    "M4": [
+      "排除单位"
+    ]
+  },
+  "passages": {
+    "abstract": [
+      "A1"
+    ],
+    "results": [
+      "R1",
+      "R2",
+      "R3",
+      "R4"
+    ],
+    "discussion": [
+      "D1"
+    ],
+    "conclusion": [
+      "C1"
+    ],
+    "body": []
+  },
+  "bridges": [
+    [
+      "F1A",
+      "F1B"
+    ],
+    [
+      "F1B",
+      "F1C"
+    ],
+    [
+      "F1C",
+      "S1A"
+    ],
+    [
+      "T1",
+      "F1A"
+    ]
+  ],
+  "crops": {
+    "F1A": {
+      "signature": "219adc3fd80a8e0030cac8ca665a4e147e62d840f0edde0d7c84b4857e88a0af",
+      "note": "A、48 人、零线与 R 单位完整，未带入 B 的标题。共用图例另附。"
+    },
+    "F1B": {
+      "signature": "f7f999950dc88f39d72ce6a42919824c33b06ee42593810468ad97f4175bda8d",
+      "note": "B 的分母与百分点单位可读，区间为 −19 至 −5。共用图例另附。"
+    },
+    "F1C": {
+      "signature": "c9be11c092016f0e6b60a5bef2c2e34fbc87a38b47d5f75df5282f1782dd42ab",
+      "note": "左下 C 的 I 型题头和横轴两端完整，未混入右侧 D。共用图例另附。"
+    },
+    "F1D": {
+      "signature": "32d8cf6d3028dd0d668ae30347ccd16469236f2509dfa909e19bdf04ee784010",
+      "note": "右下 D 的 II 型题头、跨零区间和 log units 可辨，未截入 C。共用图例另附。"
+    },
+    "S1A": {
+      "signature": "b00b32997abf189caaf7ac383fef3bab1a424bd8a27033734a0c27fe23f3ed35",
+      "note": "确认来自补图，蛋白相对单位、95% 区间和图内方向说明均保留。"
+    }
+  }
+}
