@@ -1,0 +1,701 @@
+{
+  "schema_version": 3,
+  "paper_id": "DEMO-R-01",
+  "mode": "demo",
+  "title": "肌肉整体信号为何不同？从步行后力量恢复追到同型肌纤维",
+  "citation": "虚构短文 · Signal R and strength recovery after walking · 仅供演示，无真实受试者",
+  "sources": [
+    {
+      "id": "P",
+      "label": "示例短文与图 1、表 1",
+      "state": "read",
+      "scope": "研读完整短文和四个分图。R 为虚构标记，差值和区间均用于教学。"
+    },
+    {
+      "id": "S",
+      "label": "补充材料 · 图 S1",
+      "state": "read",
+      "scope": "复核组织成像的样本来源、蛋白读数及图注。没有新增独立队列。"
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "role": "main",
+      "origin": "explicit",
+      "ask": "老年人步行后力量恢复快慢与肌肉 R 信号的关系，能否仅由肌纤维类型比例不同解释？",
+      "known": "整块肌肉的读数会随各类纤维的占比变化，也会随同类纤维内部的读数变化。",
+      "gap": "此前只见整体差异，无法分清是高信号的纤维少了，还是同类纤维内部的信号变弱了。",
+      "distinguish": "若差异只来自构成，同一类型内部的信号应相近。若同型内仍有可靠差异，单靠构成就很难解释全部观察。读数不够精确时应保留两种可能。",
+      "anchors": [
+        {
+          "kind": "gap",
+          "format": "quote",
+          "at": "P#Introduction ¶1",
+          "text": "Bulk measurements combine the relative abundance of fibre types and their within-type signals."
+        },
+        {
+          "kind": "aim",
+          "format": "quote",
+          "at": "P#Introduction ¶2",
+          "text": "We asked whether fibre composition alone could account for the association between signal R and strength recovery in older adults."
+        }
+      ],
+      "answerable": "可比较两组整体读数、测序子集中两类纤维相关核的比例及同类核内的转录信号。这些数据没有分解出各因素的贡献比例。",
+      "author": "作者认为纤维构成可能参与解释差异，但不能解释所有转录层面的观察。",
+      "verdict": "构成差异可能解释一部分。慢恢复组的 I 型相关核比例较低，同属 I 型的核内 R 转录信号也偏低，因而“只有构成不同”的解释受到挑战。",
+      "limit": "测序只覆盖 20 人。组织成像的区间跨零，目前不能推断蛋白改变，更不能说 R 导致恢复变慢。",
+      "key": [
+        "F1B",
+        "F1C",
+        "S1A"
+      ]
+    },
+    {
+      "id": "Q2",
+      "parent": "Q1",
+      "role": "sub",
+      "origin": "reconstructed",
+      "ask": "在这批受试者中，恢复较慢的人是否也有较低的整体 R 信号？",
+      "anchors": [
+        {
+          "kind": "clue",
+          "format": "paraphrase",
+          "at": "P#Introduction ¶1",
+          "text": "既往研究把整体 R 与恢复联系起来。"
+        },
+        {
+          "kind": "design",
+          "format": "paraphrase",
+          "at": "P#Methods ¶1",
+          "text": "按恢复分组，在全体受试者中比较整体读数。"
+        }
+      ],
+      "ambiguity": "作者没有将这项比较列成独立目的。这里将它理解为解释组成差异之前的现象核对，也可能只是样本描述。",
+      "answerable": "比较本队列两组的平均信号差，不能估计改变 R 的效果。",
+      "author": "作者报告慢恢复组的整体信号更低。",
+      "verdict": "48 人中慢组减快组为 −0.80 单位，区间在零下方。",
+      "limit": "该值来自分组后的观察比较，组间其他差异仍可解释一部分现象。",
+      "key": [
+        "F1A"
+      ]
+    },
+    {
+      "id": "Q3",
+      "parent": "Q1",
+      "role": "exploratory",
+      "origin": "explicit",
+      "ask": "I 型纤维的蛋白读数是否也呈现转录读数的组间差异？",
+      "anchors": [
+        {
+          "kind": "aim",
+          "format": "quote",
+          "at": "S#补充说明 ¶1",
+          "text": "In an exploratory comparison, we asked whether the type I contrast was also visible in protein images."
+        }
+      ],
+      "answerable": "在其中 12 人的影像中比较同类纤维的蛋白信号。",
+      "author": "成像结果仍不确定。",
+      "verdict": "点估计同向，但区间仍容许没有差异或方向相反。",
+      "limit": "检测的是不同分子层面，而且复用了原队列成员，不能称为外部验证。",
+      "key": [
+        "S1A"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "F1",
+      "label": "图 1 · 从整体差异到同型内部的差异",
+      "at": "P#Figure 1",
+      "supplement": false,
+      "image": "figure-1.png",
+      "alt": "四个分图均展示慢组减快组的差值和 95% 区间。各图的量纲与横轴范围不同。",
+      "synthesis": "A 确认要解释的现象。B 提示组成可能有贡献。C 给出同型内部仍有差异的关键线索。D 表明这一判断不能无条件推到所有类型。",
+      "size": [
+        1440,
+        1400
+      ],
+      "shared": {
+        "key": {
+          "label": "慢组减快组，圆点为估计值，线段为 95% 区间，红线表示零。",
+          "box": [
+            16,
+            1254,
+            1422,
+            1390
+          ]
+        }
+      }
+    },
+    {
+      "id": "S1",
+      "label": "补图 S1 · 蛋白读数能否接上转录结果",
+      "at": "S#Figure S1",
+      "supplement": true,
+      "image": "figure-s1.png",
+      "alt": "I 型蛋白差值估计为 −0.10，区间从 −0.45 延伸至 0.25，横跨零线。",
+      "synthesis": "转录和蛋白是两层证据。这个区间尚不足以断定蛋白信号是否有组间差别。",
+      "size": [
+        1040,
+        540
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "F1A",
+      "kind": "panel",
+      "label": "A",
+      "figure": "F1",
+      "at": "P#Fig. 1A",
+      "crop": {
+        "box": [
+          8,
+          8,
+          1432,
+          397
+        ],
+        "label_box": [
+          32,
+          32,
+          100,
+          100
+        ],
+        "content": [
+          30,
+          29,
+          1408,
+          380
+        ],
+        "shared": [
+          "key"
+        ]
+      },
+      "purpose": "整体 R 信号的差别是否在这批人中出现？",
+      "comparison": "步行后 10 分钟力量仍比基线低至少 10% 的慢组，与其余快组比较。",
+      "unit": "48 名受试者，各组 24 人，每人一个整体信号读数。",
+      "readout": "横轴是整体 R 的单位。按慢组减快组作差，圆点在零线左侧，区间也完全位于左侧。",
+      "finding": "平均差 −0.80，95% 区间为 −1.20 至 −0.40。",
+      "interpretation": "作者将它作为需要解释的群体差异。",
+      "limit": "按恢复状态分组，不能解释谁在先。整体读数也没有区分不同纤维。",
+      "next": "先查两组 I 型相关核的比例是否不同。",
+      "domains": {
+        "clinical": "两组按一次功能测量划分。分组阈值把连续恢复程度压成两档，不代表治疗效果。"
+      },
+      "methods": [
+        "M1"
+      ],
+      "links": [
+        {
+          "question": "Q2",
+          "relation": "supports",
+          "why": "在本队列中观察到整体差异。"
+        },
+        {
+          "question": "Q1",
+          "relation": "context",
+          "why": "给出了需要解释的现象，尚不能区分来源。"
+        }
+      ]
+    },
+    {
+      "id": "F1B",
+      "kind": "panel",
+      "label": "B",
+      "figure": "F1",
+      "at": "P#Fig. 1B",
+      "crop": {
+        "box": [
+          8,
+          422,
+          1432,
+          803
+        ],
+        "label_box": [
+          32,
+          442,
+          100,
+          510
+        ],
+        "content": [
+          30,
+          438,
+          1408,
+          791
+        ],
+        "shared": [
+          "key"
+        ]
+      },
+      "purpose": "慢恢复组是否有更少的 I 型相关核？",
+      "comparison": "只纳入有单核测序读数的 20 人。每人先计算 I 型相关核占全部已分类核的比例，再比较两组。",
+      "unit": "慢组和快组各 10 名供者，组间比较的单位是人。",
+      "readout": "横轴以百分点计。−12 表示占比相差 12 个百分点，不能读成相对下降 12%。",
+      "finding": "慢组的平均占比低 12 个百分点，95% 区间为 −19 至 −5 个百分点。",
+      "interpretation": "构成差异是整体读数差异的可能来源之一。",
+      "limit": "捕获的核比例可能受测量与分类影响，不能等同于精确的纤维数量比例。",
+      "next": "在同一类型内部重新比较 R，看看组成差异能否解释全部现象。",
+      "domains": {
+        "clinical": "只有 20 人提供了可用测序资料，组别人数平衡仍不能排除样本可获性带来的选择。",
+        "bioinformatics": "每位供者先得到一个核占比；把所有核汇总会让核数多的供者影响更大。"
+      },
+      "interface": "分组来自人的功能测量，比例来自该人的已分类核。需要通过供者身份连接，两者的分母不同。",
+      "methods": [
+        "M1",
+        "M2"
+      ],
+      "links": [
+        {
+          "question": "Q1",
+          "relation": "supports",
+          "why": "两组构成确有差异，使构成解释值得考虑，但尚不足以回答“仅由”。"
+        }
+      ]
+    },
+    {
+      "id": "F1C",
+      "kind": "panel",
+      "label": "C",
+      "figure": "F1",
+      "at": "P#Fig. 1C",
+      "crop": {
+        "box": [
+          8,
+          833,
+          710,
+          1236
+        ],
+        "label_box": [
+          32,
+          861,
+          100,
+          931
+        ],
+        "content": [
+          30,
+          856,
+          691,
+          1216
+        ],
+        "shared": [
+          "key"
+        ]
+      },
+      "purpose": "只比较 I 型相关核时，R 信号还不同吗？",
+      "comparison": "每位供者先汇总其 I 型相关核的 R 转录读数。再比较慢组和快组的供者均值。",
+      "unit": "20 名供者，各组 10 人。",
+      "readout": "横轴改为转录信号的对数单位。区间上界为 −0.09，仍在零线左侧。",
+      "finding": "均值差 −0.30，95% 区间为 −0.51 至 −0.09。",
+      "interpretation": "作者认为 I 型内部仍有差异，使单纯构成解释不够充分。",
+      "limit": "同类中的状态差别、选择或测量差异仍可能存在。该比较没有证明 R 是恢复速度的原因。",
+      "next": "检查这一方向是否也得到 II 型读数的支持。",
+      "domains": {
+        "bioinformatics": "同型内先按供者平均再作组间比较。未说明对数底数，不能把差值直接换算为确定的倍数。",
+        "basic": "同型内转录读数变化把问题推进到纤维内部；它仍不能代替蛋白丰度或功能证据。"
+      },
+      "interface": "按核分类缩小比较范围，但测到的是同型核群的平均转录信号，不能直接外推至完整肌肉的收缩能力。",
+      "methods": [
+        "M2"
+      ],
+      "links": [
+        {
+          "question": "Q1",
+          "relation": "challenges",
+          "why": "只看同型仍有差异，是削弱单纯构成解释的关键观察。"
+        }
+      ]
+    },
+    {
+      "id": "F1D",
+      "kind": "panel",
+      "label": "D",
+      "figure": "F1",
+      "at": "P#Fig. 1D",
+      "crop": {
+        "box": [
+          730,
+          833,
+          1432,
+          1236
+        ],
+        "label_box": [
+          750,
+          861,
+          818,
+          931
+        ],
+        "content": [
+          746,
+          856,
+          1412,
+          1216
+        ],
+        "shared": [
+          "key"
+        ]
+      },
+      "purpose": "II 型相关核也呈现精确的组间差异吗？",
+      "comparison": "对同一批供者的 II 型相关核重复组间比较。",
+      "unit": "20 名供者。C 和 D 共享供者，各项的样本量不能相加。",
+      "readout": "横轴与 C 相同。圆点略偏左，横线跨过零点，仍容许相反方向。",
+      "finding": "均值差 −0.04，95% 区间为 −0.28 至 0.20。",
+      "interpretation": "作者没有在 II 型中得出方向明确的判断。",
+      "limit": "一个区间跨零、另一个不跨零，并不直接说明两种类型的效应互不相同。",
+      "next": "另一种测量能否在 I 型纤维内给出一致线索？",
+      "domains": {
+        "bioinformatics": "同一供者的不同类型读数可能相关。文中未提供两种类型之间的正式差异估计。",
+        "basic": "这项结果限制了向全部肌纤维外推，不能据此断言 II 型完全没有差异。"
+      },
+      "interface": "核分类区分了两类测量对象。要把组间差异称为类型特异，还需要证据直接比较二者。",
+      "methods": [
+        "M2"
+      ],
+      "links": [
+        {
+          "question": "Q1",
+          "relation": "limits",
+          "why": "不能把 I 型核内的发现推广成所有类型一致变化。"
+        }
+      ]
+    },
+    {
+      "id": "S1A",
+      "kind": "panel",
+      "label": "A",
+      "figure": "S1",
+      "at": "S#Fig. S1A",
+      "crop": {
+        "box": [
+          6,
+          6,
+          1034,
+          534
+        ],
+        "label_box": [
+          32,
+          30,
+          100,
+          98
+        ],
+        "content": [
+          25,
+          26,
+          1017,
+          517
+        ]
+      },
+      "purpose": "I 型纤维的蛋白信号也有差异吗？",
+      "comparison": "在测序子集内有组织成像资料的 12 人中比较 I 型纤维的供者平均读数。",
+      "unit": "每组 6 人，独立单位为人；图像视野数不能增加独立人数。",
+      "readout": "横轴是相对蛋白信号。圆点在零左侧，区间却同时覆盖负值、零和正值。",
+      "finding": "慢组减快组为 −0.10，95% 区间为 −0.45 至 0.25。",
+      "interpretation": "作者认为蛋白层面的估计尚不明确。",
+      "limit": "点估计方向一致无法排除相反方向的真实差异。这批人也是测序参与者。",
+      "next": "综合主图与补图，保留转录和蛋白两层判断的区别。",
+      "domains": {
+        "basic": "组织成像提供了同型纤维中另一层读数，不能把转录信号等同于蛋白信号。",
+        "clinical": "可用影像只覆盖最初 48 人中的 12 人，代表性和精度均受限制。"
+      },
+      "interface": "同一供者的不同检测有助于界定结果可外推的层级，但没有组成新的独立验证人群。",
+      "methods": [
+        "M3"
+      ],
+      "links": [
+        {
+          "question": "Q3",
+          "relation": "inconclusive",
+          "why": "蛋白读数的区间跨零，仍不能确定方向。"
+        },
+        {
+          "question": "Q1",
+          "relation": "limits",
+          "why": "主问题的较强线索仍限于转录测量。"
+        }
+      ]
+    },
+    {
+      "id": "T1",
+      "kind": "table",
+      "label": "表 1 · 人数如何从 48 变成 12",
+      "supplement": false,
+      "at": "P#Table 1",
+      "purpose": "各层分析来自相同的人吗？",
+      "comparison": "行是不同分析阶段，列为慢组和快组，按每位受试者计数。",
+      "unit": "受试者。后两行均为上一行的子集。",
+      "readout": "先纵向读每组人数，再对照样本选择脚注。每组从 24 人到 10 人，再到 6 人。",
+      "finding": "只有 20/48 人进入测序比较，12/20 人又有成像材料。",
+      "interpretation": "作者按材料可获性进入后续分析。",
+      "limit": "人数平衡不能说明丢失的样本与可用样本相似。",
+      "next": "解释 C 和补充证据时使用各自分母。",
+      "domains": {
+        "clinical": "可用性选择可能改变人群构成，短文未比较入选与未入选者。",
+        "bioinformatics": "分类核的总量没有列在表中，表格不能提供每位供者的读数精度。"
+      },
+      "interface": "受试者、核与图像层级不同，只有同一人的身份关系可以把三层连接起来。",
+      "methods": [
+        "M1",
+        "M2",
+        "M3"
+      ],
+      "links": [
+        {
+          "question": "Q1",
+          "relation": "limits",
+          "why": "关键转录比较只来自完整队列的一部分。"
+        },
+        {
+          "question": "Q2",
+          "relation": "context",
+          "why": "明确整体比较的样本数。"
+        }
+      ]
+    },
+    {
+      "id": "E1",
+      "kind": "result",
+      "label": "正文 · 依次排除一名供者后的范围",
+      "at": "P#Results ¶3",
+      "purpose": "I 型组间差异是否由某一名供者独自造成？",
+      "comparison": "作者每次排除一名供者，报告剩余样本的 I 型组间差值范围。",
+      "unit": "仍是原 20 名供者，不同轮次相互重叠。",
+      "readout": "区间端点来自重复计算得到的最小和最大估计，不能当作置信区间。",
+      "finding": "这些估计从 −0.36 到 −0.21，对比方向均为负。",
+      "interpretation": "没有出现只要去掉某一人就反向的情况。",
+      "limit": "没有评估整组样本选择、共同测量偏差或未校正的混杂。",
+      "next": "将稳健性线索与蛋白读数的不确定性一起保留。",
+      "domains": {
+        "bioinformatics": "排除的单位是供者，检查的是单人影响。不同计算共用大部分样本。"
+      },
+      "methods": [
+        "M4"
+      ],
+      "links": [
+        {
+          "question": "Q1",
+          "relation": "supports",
+          "why": "同型内的观察对删除一人的处理较稳定。"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "M1",
+      "name": "恢复分组与整体读数比较",
+      "at": "P#Methods ¶1",
+      "purpose": "建立要解释的恢复表型与组织信号差异。",
+      "input": "48 人的力量测量和每人一份整体 R 读数。",
+      "principle": "先按恢复分组，取两组均值之差。组内个体的差异影响估计精度。",
+      "unit": "人",
+      "output": "整体信号的平均组间差。",
+      "audit": "分组与读数来自同一批人。短文未报告调整分析，不能排除其他差异。",
+      "parameters": [
+        {
+          "name": "状态定义",
+          "statement": "步行后 10 分钟，力量仍较基线低至少 10% 者归为慢组。",
+          "methods": "正文 Methods ¶1 说明时间点和阈值，未说明阈值来源。",
+          "legend": "图 1A 标明两组人数，分组定义见方法。",
+          "impact": "分组不保留阈值附近的连续差别，换一个切点可能改变组员。"
+        },
+        {
+          "name": "方向与区间",
+          "statement": "慢组均值减快组均值，线段为 95% 区间。",
+          "methods": "正文 Methods ¶1 和补充说明给出了方向，未说明区间计算方法。",
+          "legend": "图 1 的共用图例和图 S1A 的图例一致。",
+          "impact": "负值代表慢组平均读数更低。具体区间构造无法从短文单独还原。"
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "name": "单核测序的供者内汇总",
+      "at": "P#Methods ¶2",
+      "purpose": "把类型组成和同型内部的转录读数分开。",
+      "input": "两组各 10 人的已分类核及其信号。",
+      "principle": "先在单个供者内计算比例及按类型的平均读数，再在供者之间比较。",
+      "unit": "供者，核嵌套在供者内。",
+      "output": "I 型核比例差及两种类型各自的转录差。",
+      "audit": "核分类和测量可能受样本选择影响。短文没有给出质控、分类工具或多重比较处理，无法完整复核。",
+      "parameters": [
+        {
+          "name": "比例分母",
+          "statement": "以每位供者全部已分类核为分母。",
+          "methods": "Methods ¶2 说明分母和汇总顺序，没有列出每人的捕获核数。",
+          "legend": "图 1B 写明已分类核的占比，报告单位是百分点。",
+          "impact": "不能把所有供者的核直接合并后解释为供者层面的差异。"
+        },
+        {
+          "name": "同型读数尺度",
+          "statement": "在每人每型内平均对数转录读数，对数底数没有给出。",
+          "methods": "Methods ¶2 说明先按供者汇总，未说明变换底数。",
+          "legend": "图 1C、D 使用 log units，均按供者平均。",
+          "impact": "可判断差值方向，但不能给出可靠的倍数换算。"
+        }
+      ]
+    },
+    {
+      "id": "M3",
+      "name": "同型纤维的蛋白成像读数",
+      "at": "S#补充说明 ¶1",
+      "purpose": "检查转录层线索能否延伸到蛋白。",
+      "input": "测序子集内 12 人可用的组织成像。",
+      "principle": "将 I 型纤维影像中的相对信号按供者平均。影像信号只反映该测量下的相对读数。",
+      "unit": "人",
+      "output": "I 型蛋白信号的组间差。",
+      "audit": "没有独立队列，且短文未说明成像选择标准和标准化细节。",
+      "parameters": [
+        {
+          "name": "汇总单位",
+          "statement": "每位供者先汇总为一条 I 型蛋白读数。",
+          "methods": "补充说明 ¶1 写明按人平均。",
+          "legend": "补图标注每组 6 人，以相对单位展示。",
+          "impact": "视野和像素都不能直接充当独立受试者。"
+        }
+      ]
+    },
+    {
+      "id": "M4",
+      "name": "逐一排除供者的稳健性核对",
+      "at": "P#Methods ¶3",
+      "purpose": "检查 I 型转录差的符号是否依赖单一受试者。",
+      "input": "20 名测序供者的 I 型读数。",
+      "principle": "比较每次省略一人时得到的组间差。",
+      "unit": "供者；不同次计算互有重叠。",
+      "output": "所有重算差值中的最小与最大值。",
+      "audit": "只能衡量单个观测的影响，无法独立验证可推广性。",
+      "parameters": [
+        {
+          "name": "排除单位",
+          "statement": "每次排除 1 名供者。",
+          "methods": "正文 Methods ¶3 指明逐人排除。",
+          "legend": "只在 Results ¶3 给出范围，没有对应图注。",
+          "impact": "反映单人影响，不可当成独立重复或推断区间。"
+        }
+      ]
+    }
+  ],
+  "bridges": [
+    {
+      "from": "T1",
+      "to": "F1A",
+      "overlap": "48 人都有整体读数，分组人数与表 1 一致。",
+      "link": "明确整体比较的分母和观察对象。",
+      "limit": "分组人数相等不意味着消除了混杂。"
+    },
+    {
+      "from": "F1A",
+      "to": "F1B",
+      "overlap": "测序的 20 人来自原来的 48 人。",
+      "link": "把人群中的信号差异拆到核组成层面，提出一种可能解释。",
+      "limit": "测序子集的组成差异不能直接量化整组差值中的比例贡献。"
+    },
+    {
+      "from": "F1B",
+      "to": "F1C",
+      "overlap": "同一批 20 名供者，同一套核分类。",
+      "link": "固定核类型，核对构成之外是否还存在同型内部差异。",
+      "limit": "分类偏差可以同时影响两个结果。"
+    },
+    {
+      "from": "F1C",
+      "to": "S1A",
+      "overlap": "成像材料来自测序 20 人中的 12 人。",
+      "link": "由转录读数追问 I 型蛋白读数。",
+      "limit": "测量层面发生变化，没有独立人群复制。"
+    }
+  ],
+  "passages": [
+    {
+      "id": "A1",
+      "section": "abstract",
+      "at": "P#Abstract",
+      "original": "We asked whether fibre composition alone could explain differences in muscle signal R by recovery status. Among 48 older adults, the slower group had lower bulk R. A subset showed a within-type transcript difference, while protein estimates remained uncertain.",
+      "zh": "我们考察纤维构成是否足以解释不同恢复状态下肌肉 R 信号的差别。在 48 名老年人中，较慢组的整体 R 较低。子集中观察到同型内部的转录差异，蛋白估计仍不确定。",
+      "comment": "摘要的关键是“仅由构成”。整体差异、同型转录差异和蛋白估计分别需要不同的证据。",
+      "evidence": [
+        "F1A",
+        "F1C",
+        "S1A"
+      ]
+    },
+    {
+      "id": "R1",
+      "section": "results",
+      "at": "P#Results ¶1",
+      "original": "The slow group had lower bulk R (difference −0.80 units, 95% interval −1.20 to −0.40, Fig. 1A). The type I nuclear share differed by −12 percentage points (−19 to −5, Fig. 1B) in the sequencing subset (Table 1).",
+      "zh": "慢组整体 R 更低（差值 −0.80 单位，95% 区间 −1.20 至 −0.40，图 1A）。在测序子集（表 1）中，I 型核比例相差 −12 个百分点（−19 至 −5，图 1B）。",
+      "comment": "两处比较的分母和单位都变了，不能把两个数相减。",
+      "evidence": [
+        "F1A",
+        "F1B",
+        "T1"
+      ]
+    },
+    {
+      "id": "R2",
+      "section": "results",
+      "at": "P#Results ¶2",
+      "original": "The type I transcript contrast was −0.30 log units (−0.51 to −0.09, Fig. 1C). The type II contrast was −0.04 (−0.28 to 0.20, Fig. 1D).",
+      "zh": "I 型的转录差为 −0.30 对数单位（−0.51 至 −0.09，图 1C）。II 型的差为 −0.04（−0.28 至 0.20，图 1D）。",
+      "comment": "两类纤维的证据精度不同，不能由此直接声称两类之间存在交互作用。",
+      "evidence": [
+        "F1C",
+        "F1D"
+      ]
+    },
+    {
+      "id": "R3",
+      "section": "results",
+      "at": "P#Results ¶3",
+      "original": "Leaving out one donor at a time gave type I differences ranging from −0.36 to −0.21 log units.",
+      "zh": "逐一排除供者后，I 型差值范围为 −0.36 至 −0.21 对数单位。",
+      "comment": "这是正文中的独立稳健性结果，图中没有画出。",
+      "evidence": [
+        "E1"
+      ]
+    },
+    {
+      "id": "R4",
+      "section": "results",
+      "at": "S#补充结果 ¶1",
+      "original": "The type I protein difference was −0.10 relative units (−0.45 to 0.25, Fig. S1A).",
+      "zh": "I 型蛋白读数差为 −0.10 相对单位（−0.45 至 0.25，图 S1A）。",
+      "comment": "区间包含零，不能根据点估计的方向断定蛋白差异。",
+      "evidence": [
+        "S1A"
+      ]
+    },
+    {
+      "id": "D1",
+      "section": "discussion",
+      "at": "P#Discussion",
+      "original": "Composition may contribute, but the type I contrast challenges a composition-only account. The tissue images came from the same cohort and did not establish a protein difference. We cannot determine temporal order.",
+      "zh": "构成可能有所贡献，但 I 型内部的比较对单纯构成解释提出了挑战。组织图像来自同一队列，未能确立蛋白差异。我们不能确定时间顺序。",
+      "comment": "作者保留了三项边界，即组成可以参与、蛋白差异未确定、变化先后未确定。背景研究在短文中未附文献，不能进一步确认。",
+      "evidence": [
+        "F1B",
+        "F1C",
+        "S1A"
+      ]
+    },
+    {
+      "id": "C1",
+      "section": "conclusion",
+      "at": "P#Conclusion",
+      "original": "A difference within type I nuclei may accompany slower recovery. The causal direction remains unknown.",
+      "zh": "恢复较慢可能伴随 I 型相关核内的差异。因果方向仍未知。",
+      "comment": "“伴随”保留了关联性质。没有把 R 当成已经证实的致因。",
+      "evidence": [
+        "F1C"
+      ]
+    }
+  ],
+  "absent": {},
+  "review": {
+    "consistency": "主文写 48 人，测序 20 人，图 S1 只有 12 人。表 1 显示后两层逐级取子集，人数不能相加。各层均以人作为独立分析单位。",
+    "innovation": "这篇示例把组织整体差别拆成构成和同型内部两种可并存的解释。最改变判断的是图 1C，而非组间整体信号再次出现差异。",
+    "citations": "示例引言仅概括既往观察，没有提供可核查的引文。此处不能把该背景写成已经独立确认的事实。",
+    "unresolved": "核的相对比例未必准确代表肌纤维比例。研究没有直接量化构成的贡献，也没有分辨差异的时间顺序。"
+  }
+}

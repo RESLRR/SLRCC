@@ -1,4 +1,0 @@
-interface:
-  display_name: "Biomedical Paper Reader"
-  short_description: "Sticky whole-figure bilingual clinical reader"
-  default_prompt: "Use $biomedical-paper-reader. Run the short preflight route gate, then create a sticky whole-figure bilingual clinical reader with source-located facts, three-part evidence explanations for every parameter, and a validated HTML report plus Markdown ledger. Ask only when the clinical/bioinformatics route is genuinely ambiguous."

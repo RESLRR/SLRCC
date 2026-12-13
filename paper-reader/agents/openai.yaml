@@ -1,4 +1,4 @@
 interface:
-  display_name: "Paper Reader Router"
-  short_description: "Route clinical and bioinformatics paper reading"
-  default_prompt: "Use $paper-reader to preflight this paper, route it to the correct specialist reader, and produce a validated bilingual report with a Markdown evidence ledger."
+  display_name: "Paper Reader · 科学问题精读"
+  short_description: "凝练作者的科学问题，逐图核验临床、生信和基础研究证据及其边界"
+  default_prompt: "用 $paper-reader 精读这篇论文。先用一句话提炼作者的科学问题，给出原文依据，再用每张图表核对作者实际回答到了哪一步。"
