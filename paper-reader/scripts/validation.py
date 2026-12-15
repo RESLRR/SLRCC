@@ -254,6 +254,38 @@ def check_passages(doc, index):
     return sections
 
 
+def narrative(doc):
+    """Keep first mentions in prose order. Abstract previews do not move the panels."""
+    seen, steps = set(), []
+    for p in doc["passages"]:
+        if p["section"] == "abstract":
+            continue
+        first = [key for key in p["evidence"] if key not in seen]
+        steps.append((p, first))
+        seen.update(first)
+    unlinked = [e["id"] for e in doc["evidence"] if e["id"] not in seen]
+    if unlinked:
+        steps.append((None, unlinked))
+    return steps
+
+
+def check_close_reading(doc, index):
+    reader, review = doc.get("reader"), doc["review"]
+    fields(reader, "discipline", "reader")
+    if "project" in reader:
+        fields(reader, "project", "reader")
+    fields(review, "background reasoning design conclusions weaknesses connections inspiration perspective", "review")
+    ids(review, "perspective_evidence", "review", index["evidence"], required=True)
+    for i, entry in enumerate(array(review, "discussion", "review", nonempty=True), 1):
+        where = f"review.discussion[{i}]"
+        fields(entry, "question distinguish", where)
+        require(entry["question"].strip().endswith(("?", "？")), f"{where}.question 请写成问句")
+        ids(entry, "evidence", where, index["evidence"], required=True)
+    for k, e in index["evidence"].items():
+        if e["kind"] == "panel":
+            fields(e, "previous principle controls sufficiency", k)
+
+
 def compare(audit, key, expected):
     actual = audit.get(key)
     if actual != expected:
@@ -266,7 +298,7 @@ def compare(audit, key, expected):
 
 def audit_inventory(doc, index, audit, panels, sections):
     fields(audit, "paper_id reread", "audit")
-    compare(audit, "schema_version", 3)
+    compare(audit, "schema_version", doc["schema_version"])
     compare(audit, "paper_id", doc["paper_id"])
     compare(audit, "sources", {k: v["state"] for k, v in index["sources"].items()})
     compare(audit, "questions", {k: sorted({a["at"] for a in q["anchors"]})
@@ -281,10 +313,14 @@ def audit_inventory(doc, index, audit, panels, sections):
                                for k, m in index["methods"].items()})
     compare(audit, "passages", sections)
     compare(audit, "bridges", sorted([b["from"], b["to"]] for b in doc["bridges"]))
+    if doc["schema_version"] == 4:
+        # Retain repeated citations too. A changed role later in the paper matters.
+        compare(audit, "narrative", [[p["id"], p["evidence"]] if p else [None, first]
+                                     for p, first in narrative(doc)])
 
 
 def validate(doc, audit):
-    require(doc.get("schema_version") == 3, "需要 schema_version 3；请按原文迁移旧清单")
+    require(doc.get("schema_version") in (3, 4), "新报告请用 schema_version 4，兼容第 3 版清单")
     fields(doc, "paper_id title citation", "reading")
     mode = choice(doc.get("mode"), MODES, "reading.mode")
     index = row_index(doc)
@@ -311,5 +347,7 @@ def validate(doc, audit):
             require(mode == "partial", f"{k} 缺少整图，只能交付 partial")
             fields(f, "missing", k)
     audit_inventory(doc, index, audit, panels, sections)
+    if doc["schema_version"] == 4:
+        check_close_reading(doc, index)
     require(isinstance(audit.get("crops"), dict), "缺少独立分图复核记录")
     return index

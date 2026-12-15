@@ -102,6 +102,116 @@ class ReaderTests(unittest.TestCase):
         self.assertNotIn("<img ", html)
         self.assertEqual(count_items(d)["主图"], 0)
 
+    def test_close_reading_in_both_outputs(self):
+        files = prepare(DEMO / "reading.json", DEMO / "audit.json")
+        html, ledger = files["report.html"], files["ledger.md"]
+        self.assertEqual(html.count('<article class="angle"'), 11)
+        self.assertEqual(html.count('<ol class="steps">'), 5)
+        for body in (html, ledger):
+            for data in (self.doc["reader"], self.doc["review"]):
+                for value in data.values():
+                    if isinstance(value, str):
+                        self.assertIn(value, body)
+            for prompt in self.doc["review"]["discussion"]:
+                self.assertIn(prompt["question"], body)
+                self.assertIn(prompt["distinguish"], body)
+            for item in self.e:
+                if item["kind"] != "panel":
+                    continue
+                fields = ("purpose", "previous", "principle", "comparison", "unit", "controls",
+                          "readout", "finding", "interpretation", "sufficiency", "limit", "next")
+                start = body.index(f'data-evidence="{item["id"]}"' if body is html
+                                   else f'### {item["id"]} · ')
+                for key in fields:
+                    start = body.index(item[key], start) + len(item[key])
+
+    def test_paragraphs_drive_order_even_across_figures_and_repeated_citations(self):
+        # The abstract mentions A first. The narrative starts at C, takes a detour
+        # through the supplement, then returns to A. A repeat must not duplicate C.
+        self.doc["passages"][1]["evidence"] = ["F1C", "S1A", "F1A", "T1"]
+        self.doc["passages"][2]["evidence"] = ["F1B", "F1C", "F1D"]
+        self.audit["narrative"][:2] = [["R1", ["F1C", "S1A", "F1A", "T1"]],
+                                      ["R2", ["F1B", "F1C", "F1D"]]]
+        html = render_html(self.doc, self.audit, self.validate(), self.images())
+        ledger = render_ledger(self.doc, self.audit)
+        expected = ["F1C", "S1A", "F1A", "T1", "F1B", "F1D", "E1"]
+        self.assertEqual(re.findall('data-evidence="([^"]+)"', html), expected)
+        reading = ledger.split("## 按作者行文精读")[1].split("## 按证据回查问题")[0]
+        self.assertEqual(re.findall(r'^### (\w+) · ', reading, re.M), expected)
+        self.assertEqual(html.count('data-figure="F1"'), 1)
+        self.assertLess(html.index('id="item-R1"'), html.index('id="item-F1C"'))
+        self.assertLess(html.index('id="item-T1"'), html.index('id="item-R2"'))
+        self.assertLess(html.index('id="item-D1"'), html.index('id="item-R4"'))
+        self.assertIn('href="#item-F1C"', html.split('id="item-R2"')[1].split('id="item-F1B"')[0])
+
+    def test_caption_only_supplement_still_has_its_nine_answers(self):
+        # A supplementary panel occurs only in its caption. The abstract is not an anchor.
+        for p in self.doc["passages"]:
+            if p["id"] == "D1":
+                p["evidence"].remove("S1A")
+        self.doc["passages"].pop()
+        self.audit["passages"]["results"].remove("R4")
+        self.audit["narrative"][3] = ["D1", ["F1B", "F1C"]]
+        self.audit["narrative"][-1] = [None, ["S1A"]]
+        html = render_html(self.doc, self.audit, self.validate(), self.images())
+        self.assertGreater(html.index('id="item-S1A"'), html.index('id="item-C1"'))
+        self.assertEqual(html.count('data-panel-image="S1A"'), 1)
+        self.assertIn(self.e[4]["sufficiency"], html.split('id="item-S1A"')[1])
+
+    def test_reordered_or_dropped_reference_fails_independent_check(self):
+        for changed in (["F1B", "F1A", "T1"], ["F1A", "F1B"]):
+            with self.subTest(changed=changed), self.assertRaisesRegex(Invalid, "narrative"):
+                self.doc["passages"][1]["evidence"] = changed
+                self.validate()
+
+    def test_main_and_supplementary_panels_require_reasoning(self):
+        for item in (self.e[0], self.e[4]):
+            for field in ("previous", "principle", "controls", "sufficiency"):
+                value = item.pop(field)
+                with self.subTest(panel=item["id"], field=field), self.assertRaisesRegex(Invalid, field):
+                    self.validate()
+                item[field] = value
+
+    def test_critical_review_and_questions_need_evidence(self):
+        review = self.doc["review"]
+        prompt = review["discussion"][0]
+        for obj, key, invalid in [(review, "reasoning", " "), (review, "weaknesses", "TODO"),
+                                  (review, "perspective_evidence", []), (review, "discussion", []),
+                                  (prompt, "evidence", ["unknown"]), (prompt, "distinguish", ""),
+                                  (prompt, "question", "一句陈述")]:
+            old, obj[key] = obj[key], invalid
+            with self.subTest(field=key), self.assertRaisesRegex(Invalid, key):
+                self.validate()
+            obj[key] = old
+
+    def test_general_view_without_a_project_and_escaped_fields(self):
+        previous_project = self.doc["reader"]["project"]
+        self.doc["reader"] = {"discipline": "通用视角"}
+        self.doc["review"]["inspiration"] = "关注连续的个体差异是否被分组阈值掩盖。"
+        self.doc["review"]["perspective"] = "如果 x < y，不能直接推测 z。"
+        html = render_html(self.doc, self.audit, self.validate(), self.images())
+        self.assertIn("通用视角", html)
+        self.assertIn("x &lt; y", html)
+        self.assertNotIn(previous_project, html)
+        self.doc["reader"].clear()
+        with self.assertRaisesRegex(Invalid, "discipline"):
+            self.validate()
+
+    def test_legacy_inventory_must_not_claim_new_checks(self):
+        self.doc["schema_version"] = self.audit["schema_version"] = 3
+        self.doc.pop("reader")
+        self.audit.pop("narrative")
+        for item in self.e:
+            for field in ("previous", "principle", "controls", "sufficiency"):
+                item.pop(field, None)
+        html = render_html(self.doc, self.audit, self.validate(), self.images())
+        self.assertIn("第 3 版", html)
+        self.assertNotIn('<article class="angle"', html)
+        self.assertEqual(html.count("data-panel-image="), 5)
+        self.audit["schema_version"] = 4
+        with self.assertRaisesRegex(Invalid, "schema_version"):
+            self.validate()
+
     def test_equal_primary_questions(self):
         d, a = theory()
         next_q = dict(d["questions"][0], id="Q2", ask="反例也否定非递减吗？")

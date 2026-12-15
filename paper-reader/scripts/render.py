@@ -4,7 +4,7 @@ from __future__ import annotations
 from html import escape as h
 from pathlib import Path
 
-from validation import ANCHORS, DOMAINS, KINDS, MODES, ORIGINS, RELATIONS, ROLES, SECTIONS
+from validation import ANCHORS, DOMAINS, KINDS, MODES, ORIGINS, RELATIONS, ROLES, SECTIONS, narrative
 
 REVIEW = {"consistency": "原文对照", "innovation": "新增认识", "citations": "关键引文", "unresolved": "仍待回答"}
 STATE = {"read": "已阅读", "partial": "仅部分可得", "missing": "未取得"}
@@ -36,6 +36,42 @@ def panel_title(e):
     return e["label"]
 
 
+def overview(doc):
+    """Share the eleven perspectives between the offline report and the ledger."""
+    r, reader = doc["review"], doc["reader"]
+    context = reader["discipline"]
+    if reader.get("project"):
+        context += " · " + reader["project"]
+    return [
+        ("科学问题", [(q["ask"], q["key"]) for q in doc["questions"] if q["role"] == "main"]),
+        ("研究背景", [(r["background"], [])]),
+        ("研究思路", [(r["reasoning"], [])]),
+        ("研究方法", [(r["design"], [])]),
+        ("主要结论", [(r["conclusions"], [])]),
+        ("创新性", [(r["innovation"], [])]),
+        ("文章缺点", [(r["weaknesses"], [])]),
+        ("学科联系", [(context, []), (r["connections"], [])]),
+        ("研究启发", [(r["inspiration"], [])]),
+        ("我的独立观点", [(r["perspective"], r["perspective_evidence"])]),
+        ("抛出问题", [(d["question"] + "\n" + d["distinguish"], d["evidence"]) for d in r["discussion"]]),
+    ]
+
+
+def panel_rows(e, methods):
+    names = "、".join(methods[k]["name"] for k in e["methods"]) or e["no_method"]
+    return [
+        ("为什么做", e["purpose"]),
+        ("上一步的疑问", e["previous"]),
+        ("方法与原理", names + "　" + e["principle"]),
+        ("分组与对照", " ".join([e["comparison"], e["unit"], e["controls"]])),
+        ("指标与读图", e["readout"]),
+        ("实际结果", e["finding"]),
+        ("能得出什么结论", e["interpretation"]),
+        ("证据充分吗", e["sufficiency"] + " " + e["limit"]),
+        ("为何走到下一步", e["next"]),
+    ]
+
+
 def count_items(doc):
     figures, items = doc["figures"], doc["evidence"]
     counts = {}
@@ -56,6 +92,9 @@ def render_html(doc, audit, index, images):
     questions = sorted(doc["questions"], key=lambda q: list(ROLES).index(q["role"]))
     first = questions[0]
     items = index["evidence"]
+    deep = doc["schema_version"] == 4
+    steps = narrative(doc)
+    ordered = [items[k] for _, keys in steps for k in keys]
     out = ['<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width,initial-scale=1">',
            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
@@ -72,15 +111,32 @@ def render_html(doc, audit, index, images):
             add(f'<h3>{go(q["id"], q["ask"])}</h3>')
     add(f'<div class="lead"><strong>证据给出的短答</strong>　{h(first["verdict"])}'
         f'<br><span class="accent">边界</span>　{h(first["limit"])}</div></div>')
-    nav = [("questions", "问题与依据"), ("sources", "材料范围"), ("abstract", "原文对照"),
-           ("evidence", "逐图与表"), ("bridges", "证据衔接"), ("methods", "方法与参数"),
-           ("discussion", "讨论与结论"), ("review", "最终复核")]
+    nav = [("questions", "问题与依据"), ("sources", "材料范围"), ("abstract", "摘要对照"),
+           ("evidence", "按行文精读"), ("bridges", "证据衔接"), ("methods", "方法与参数"),
+           ("review", "最终复核")]
+    if deep:
+        nav.insert(0, ("overview", "全文精读"))
+    else:
+        add('<p class="meta">第 3 版历史清单，未核对新版的十一项解读、分图九问与段内引用顺序。</p>')
     nav = [(k, v) for k, v in nav if k not in ("methods", "bridges") or doc[k]]
     add('<nav aria-label="阅读目录">' + ''.join(f'<a href="#{k}">{v}</a>' for k, v in nav) + '</nav></header><main>')
 
     def section(key, title):
         number = 1 + [k for k, _ in nav].index(key)
         add(f'<section id="{key}"><h2><span class="num">{number:02}</span>{title}</h2>')
+
+    if deep:
+        section("overview", "全文深度精读")
+        for n, (title, parts) in enumerate(overview(doc), 1):
+            add(f'<article class="angle" data-angle="{n}"><h3><span>{n:02}</span>{title}</h3><div>')
+            if n == 10:
+                add('<div class="kicker">精读者评议</div>')
+            for body, keys in parts:
+                add(f'<p>{h(body)}</p>')
+                if keys:
+                    add(f'<div class="ref">回看证据　{links(keys)}</div>')
+            add('</div></article>')
+        add('</section>')
 
     section("questions", "从缺口到可检验的问题")
     for q in questions:
@@ -101,7 +157,7 @@ def render_html(doc, audit, index, images):
             f'<p>{h(q["verdict"])}</p></div></div>')
         add(f'<p><strong>保留的疑问</strong>　{h(q["limit"])}</p><p>关键依据　{links(q["key"])}</p>')
         add('<ul class="map">')
-        for e in items.values():
+        for e in ordered:
             for lnk in e["links"]:
                 if lnk["question"] == qid:
                     add(f'<li>{go(e["id"])} · {RELATIONS[lnk["relation"]]}　{h(lnk["why"])}</li>')
@@ -119,14 +175,8 @@ def render_html(doc, audit, index, images):
         add(dl([(SECTIONS[k] + "范围", why) for k, why in doc["absent"].items()]))
     add("</section>")
 
-    shown = set()
-
     def passage(p):
         k = p["id"]
-        if k in shown:
-            add(f'<p class="ref">同一段原文也涉及此处，参见 {go(k)}</p>')
-            return
-        shown.add(k)
         add(f'<div class="passage" id="item-{k}" data-passage="{k}"><div class="kicker">{SECTIONS[p["section"]]} · {k}</div>')
         add(ref(p["at"]))
         if "summary" in p:
@@ -138,79 +188,108 @@ def render_html(doc, audit, index, images):
             add(f'<div class="ref">对应证据　{links(p["evidence"])}</div>')
         add("</div>")
 
-    def passages_for(*sections):
-        for section_name in sections:
-            for p in doc["passages"]:
-                if p["section"] == section_name and p["id"] not in shown:
-                    passage(p)
-
     def zoom(tag):
         return ('<details class="zoom"><summary title="点击按原始像素查看，再次点击还原">'
                 + tag + '<span>点击图片放大或还原</span></summary></details>')
 
-    def evidence(e):
-        k = e["id"]
-        add(f'<div id="item-{k}" class="panel" data-evidence="{k}"><div class="kicker">{KINDS[e["kind"]]} · '
-            f'{h(panel_title(e))}</div><h4>{h(e["purpose"])}</h4>' + ref(e["at"]))
-        if e["kind"] == "panel":
-            crop = e["crop"]
-            if "unresolved" in crop:
-                add(f'<p class="missing">尚未准确划界　{h(crop["unresolved"])}</p>')
-            else:
-                add('<div class="plate"><figure class="cut">')
-                add(zoom(f'<img data-panel-image="{k}" src="{images[k]}" '
-                         f'alt="{h(panel_title(e))} · {h(e["readout"])}">'))
-                add(f'<figcaption>原图局部 · {h(panel_title(e))}　{go(e["figure"], "对照整图")}</figcaption></figure>')
-                for code in crop.get("shared", []):
-                    asset = e["figure"] + "__" + code
-                    txt = index["figures"][e["figure"]]["shared"][code]["label"]
-                    add('<figure class="cut shared">')
-                    add(zoom(f'<img data-shared="{asset}" src="{images[asset]}" alt="{h(txt)}">'))
-                    add(f'<figcaption>共用图例　{h(txt)}</figcaption></figure>')
-                add('</div>')
-        add(dl([("比较与材料", e["comparison"]), ("独立单位", e["unit"]),
-                ("怎样读", e["readout"]), ("直接结果", e["finding"]),
-                ("作者解释", e["interpretation"]), ("证据边界", e["limit"])]))
-        add(dl([(DOMAINS[name], note) for name, note in e["domains"].items()]))
-        add(dl([("层级衔接", e.get("interface")), ("接下来的问题", e["next"])]))
-        for lnk in e["links"]:
-            add(f'<div class="proof">{go(lnk["question"])} · {RELATIONS[lnk["relation"]]}　{h(lnk["why"])}</div>')
-        if e["methods"]:
-            names = [go(mid, index["methods"][mid]["name"]) for mid in e["methods"]]
-            add('<div class="ref">方法与设定　' + " · ".join(names) + '</div>')
-        else:
-            add(f'<div class="ref">{h(e["no_method"])}</div>')
-        add("</div>")
-
-    section("abstract", "从摘要核对目标与主张")
-    passages_for("abstract")
-    if "abstract" in doc["absent"]:
-        add(f'<p>{h(doc["absent"]["abstract"])}</p>')
-    add('</section>')
-    section("evidence", "每一项证据改变了什么判断")
-    for fig in doc["figures"]:
+    def whole_figure(fig, group):
         k = fig["id"]
-        group = [e for e in items.values() if e.get("figure") == k]
-        group_ids = {e["id"] for e in group}
-        add(f'<article id="item-{k}" data-figure="{k}"><h3>{h(fig["label"])}</h3>'
-            '<div class="two"><figure class="visual">')
+        add(f'<article class="whole" id="item-{k}" data-figure="{k}"><h3>{h(fig["label"])}</h3>')
+        add('<figure class="visual">')
         if k in images:
             add(zoom(f'<img src="{images[k]}" alt="{h(fig["alt"])}">'))
         else:
             add(f'<p class="missing">缺图说明　{h(fig["missing"])}</p>')
         add(f'<figcaption>{h(fig["alt"])}</figcaption>' + ref(fig["at"]))
-        add('<div class="jump">逐图跳转　' + '　'.join(go(e["id"], e["label"]) for e in group) + '</div>')
-        add('</figure><div class="commentary">')
-        for p in doc["passages"]:
-            if p["section"] == "results" and group_ids.intersection(p["evidence"]):
-                passage(p)
-        for e in group:
+        add('<div class="jump">按行文跳转　' + '　'.join(go(e["id"], e["label"]) for e in group) + '</div>')
+        add('</figure></article>')
+
+    def plate(e):
+        crop, k = e["crop"], e["id"]
+        add('<div class="plate">')
+        if "unresolved" in crop:
+            add(f'<p class="missing">尚未准确划界　{h(crop["unresolved"])}</p>')
+        else:
+            add('<figure class="cut">')
+            add(zoom(f'<img data-panel-image="{k}" src="{images[k]}" '
+                     f'alt="{h(panel_title(e))} · {h(e["readout"])}">'))
+            add(f'<figcaption>原图局部 · {h(panel_title(e))}</figcaption></figure>')
+            for code in crop.get("shared", []):
+                asset = e["figure"] + "__" + code
+                txt = index["figures"][e["figure"]]["shared"][code]["label"]
+                add('<figure class="cut shared">')
+                add(zoom(f'<img data-shared="{asset}" src="{images[asset]}" alt="{h(txt)}">'))
+                add(f'<figcaption>共用图例　{h(txt)}</figcaption></figure>')
+        add(f'<div class="ref">{go(e["figure"], "对照整图")}</div></div>')
+
+    def evidence(e):
+        k = e["id"]
+        is_panel = e["kind"] == "panel"
+        add(f'<article id="item-{k}" class="panel" data-evidence="{k}">')
+        if is_panel:
+            category = "补图" if index["figures"][e["figure"]]["supplement"] else "主图"
+            add(f'<h3>{category} · {h(panel_title(e))}</h3>' + ref(e["at"]))
+            add('<div class="two">')
+            plate(e)
+            add('<div class="commentary">')
+        else:
+            add(f'<div class="kicker">{KINDS[e["kind"]]} · {h(e["label"])}</div>' + ref(e["at"]))
+        if deep and is_panel:
+            add('<ol class="steps">')
+            for title, value in panel_rows(e, index["methods"]):
+                add(f'<li><strong>{title}</strong><p>{h(value)}</p></li>')
+            add('</ol>')
+        else:
+            add(f'<h4>{h(e["purpose"])}</h4>')
+            add(dl([("比较与材料", e["comparison"]), ("独立单位", e["unit"]),
+                    ("怎样读", e["readout"]), ("直接结果", e["finding"]),
+                    ("作者解释", e["interpretation"]), ("证据边界", e["limit"]),
+                    ("接下来的问题", e["next"])]))
+        add(dl([(DOMAINS[name], note) for name, note in e["domains"].items()]))
+        if "interface" in e:
+            add(dl([("层级衔接", e["interface"])]))
+        for lnk in e["links"]:
+            add(f'<div class="proof">{go(lnk["question"])} · {RELATIONS[lnk["relation"]]}　{h(lnk["why"])}</div>')
+        if e["methods"]:
+            names = [go(mid, index["methods"][mid]["name"]) for mid in e["methods"]]
+            add('<div class="ref">方法与设定　' + " · ".join(names) + '</div>')
+        elif not (deep and is_panel):
+            add(f'<div class="ref">{h(e["no_method"])}</div>')
+        if is_panel:
+            add('</div></div>')
+        add("</article>")
+
+    section("abstract", "从摘要核对目标与主张")
+    for p in doc["passages"]:
+        if p["section"] == "abstract":
+            passage(p)
+    if "abstract" in doc["absent"]:
+        add(f'<p>{h(doc["absent"]["abstract"])}</p>')
+    add('</section>')
+    section("evidence", "按作者行文逐图精读" if doc["figures"] else "按作者行文逐项精读")
+    groups = {key: [] for key in index["figures"]}
+    for e in ordered:
+        if e["kind"] == "panel":
+            groups[e["figure"]].append(e)
+    add('<div class="jump">阅读顺序　' + links([e["id"] for e in ordered]) + '</div>')
+    for p, first_mentions in steps:
+        if p is None:
+            add('<h3>补读 · 未在正文段落中定位的材料</h3>')
+        else:
+            passage(p)
+        for key in first_mentions:
+            e = items[key]
+            if e["kind"] != "panel":
+                evidence(e)
+                continue
+            fig = index["figures"][e["figure"]]
+            group = groups[fig["id"]]
+            if key == group[0]["id"]:
+                whole_figure(fig, group)
             evidence(e)
-        add(f'<h4>合看这张图</h4><p>{h(fig["synthesis"])}</p></div></div></article>')
-    passages_for("results", "body")
-    for e in items.values():
-        if e["kind"] != "panel":
-            evidence(e)
+            if key == group[-1]["id"]:
+                add(f'<p class="synthesis"><strong>合看{go(fig["id"], fig["label"])}</strong>　'
+                    f'{h(fig["synthesis"])}</p>')
     add('</section>')
     if doc["bridges"]:
         section("bridges", "从一项证据走到另一项")
@@ -223,7 +302,7 @@ def render_html(doc, audit, index, images):
         section("methods", "方法如何影响答案")
         for m in doc["methods"]:
             k = m["id"]
-            used = [e["id"] for e in items.values() if k in e["methods"]]
+            used = [e["id"] for e in ordered if k in e["methods"]]
             add(f'<article id="item-{k}" data-method="{k}"><h3>{k} · {h(m["name"])}</h3>' + ref(m["at"]))
             add(dl([("目的", m["purpose"]), ("输入", m["input"]), ("原理与假设", m["principle"]),
                     ("分析单位", m["unit"]), ("输出", m["output"]), ("复核与局限", m["audit"])]))
@@ -237,18 +316,13 @@ def render_html(doc, audit, index, images):
                 add(f'<p>{h(m["no_parameters"])}</p>')
             add("</article>")
         add("</section>")
-    section("discussion", "作者如何解释这些发现")
-    passages_for("discussion", "conclusion")
-    if "discussion" in doc["absent"] and "conclusion" in doc["absent"]:
-        add(dl([(SECTIONS[k], doc["absent"][k]) for k in ("discussion", "conclusion")]))
-    add("</section>")
     section("review", "回到最初的科学问题")
     add('<div class="decision">')
     for q in questions:
         if q["role"] == "main":
             add(f'<h3>{go(q["id"], q["ask"])}</h3><p>{h(q["verdict"])}</p><p>{h(q["limit"])}</p>'
                 f'<p class="ref">最有判别力的证据　{links(q["key"])}</p>')
-    add(dl([(name, doc["review"][key]) for key, name in REVIEW.items()]))
+    add(dl([(name, doc["review"][key]) for key, name in REVIEW.items() if not deep or key != "innovation"]))
     add('</div></section></main><footer>')
     add(f'<div class="mast"><span>独立复读　{h(audit["reread"])}</span><a href="#top">回到主问 ↑</a></div>')
     add('</footer></body></html>')
@@ -273,8 +347,22 @@ def markdown_table(headers, rows):
 
 def render_ledger(doc, audit):
     table = markdown_table
+    deep = doc["schema_version"] == 4
+    steps = narrative(doc)
+    items = {e["id"]: e for e in doc["evidence"]}
+    ordered = [items[k] for _, keys in steps for k in keys]
+    methods = {m["id"]: m for m in doc["methods"]}
     out = ["# " + md(doc["title"]) + " · 证据与工作量清单", "",
-           MODES[doc["mode"]] + " · " + md(doc["citation"]), "", "## 作者的问题与回答", ""]
+           MODES[doc["mode"]] + " · " + md(doc["citation"]), ""]
+    if deep:
+        out += ["## 全文深度精读", ""]
+        for n, (title, parts) in enumerate(overview(doc), 1):
+            out += [f"### {n:02}　{title}" + ("（精读者评议）" if n == 10 else ""), ""]
+            for body, keys in parts:
+                out += [md(body) + ("　依据 " + "、".join(md(k) for k in keys) if keys else ""), ""]
+    else:
+        out += ["第 3 版历史清单，未核对新版的十一项解读、分图九问与段内引用顺序。", ""]
+    out += ["## 作者的问题与回答", ""]
     for q in doc["questions"]:
         out += [f'### {q["id"]} · {md(q["ask"])}', "",
                 f'{ROLES[q["role"]]} · {ORIGINS[q["origin"]]} · 关键证据 {", ".join(q["key"])}', "",
@@ -287,21 +375,35 @@ def render_ledger(doc, audit):
             table(["计数项", "数量"], count_items(doc).items()),
             "按编号和独立分析计数。同一方法的重复应用、同一分图的多个领域解释均不重复计为新项目。", ""]
     if doc["figures"]:
-        out += [table(["图", "位置", "分图顺序", "整图判断"],
-                      ((f["label"], f["at"], "、".join(e["label"] for e in doc["evidence"]
+        out += [table(["图", "位置", "分图讲解顺序", "整图判断"],
+                      ((f["label"], f["at"], "、".join(e["label"] for e in ordered
                                                      if e.get("figure") == f["id"]), f["synthesis"])
                        for f in doc["figures"]))]
+    out += ["## 按作者行文精读", "",
+            table(["段落", "本段所引证据", "首次展开"],
+                  ((p["id"] if p else "补读", "、".join(p["evidence"]) if p else "未定位到正文",
+                    "、".join(keys)) for p, keys in steps))]
+    if deep:
+        for e in ordered:
+            out += [f'### {md(e["id"])} · {md(panel_title(e))}', "", md(e["at"]), ""]
+            if e["kind"] == "panel":
+                for i, (name, text) in enumerate(panel_rows(e, methods), 1):
+                    out.append(f'{i}. **{name}**　{md(text)}')
+                out.append("")
+            else:
+                out += [md(e["purpose"]) + " " + md(e["finding"]) + " " + md(e["interpretation"])
+                        + " " + md(e["limit"]) + " " + md(e["next"]), ""]
     out += ["## 按证据回查问题", "",
             table(["编号", "定位", "类型", "问题与作用", "分析单位", "结果与限制", "方法"],
                   ((e["id"], e["at"], KINDS[e["kind"]],
                     "。".join(a["question"] + " " + RELATIONS[a["relation"]] + " · " + a["why"]
                              for a in e["links"]), e["unit"], e["finding"] + " " + e["limit"],
-                    "、".join(e["methods"]) or e.get("no_method", "")) for e in doc["evidence"])),
+                    "、".join(e["methods"]) or e.get("no_method", "")) for e in ordered)),
             table(["编号", "专业", "本文中的解释"],
-                  ((e["id"], DOMAINS[d], note) for e in doc["evidence"] for d, note in e["domains"].items()))]
+                  ((e["id"], DOMAINS[d], note) for e in ordered for d, note in e["domains"].items()))]
     if doc["figures"]:
         rows = []
-        for e in doc["evidence"]:
+        for e in ordered:
             if e["kind"] != "panel":
                 continue
             c = e["crop"]
@@ -317,7 +419,7 @@ def render_ledger(doc, audit):
     if doc["methods"]:
         out += ["## 方法、数据与参数", ""]
         for m in doc["methods"]:
-            where = "、".join(e["id"] for e in doc["evidence"] if m["id"] in e["methods"])
+            where = "、".join(e["id"] for e in ordered if m["id"] in e["methods"])
             out += [f'### {m["id"]} · {md(m["name"])}', "",
                     f'原文 {md(m["at"])} · 对应 {where}', "",
                     table(["用途", "输入", "原理", "独立单位", "输出", "核对"],
@@ -330,5 +432,8 @@ def render_ledger(doc, audit):
                   ((p["id"], SECTIONS[p["section"]], p["at"], "、".join(p["evidence"]))
                    for p in doc["passages"]))]
     out.extend(f'- {SECTIONS[key]}　{md(why)}' for key, why in doc["absent"].items())
-    out += ["", "复读说明　" + md(audit["reread"]), "", "未决之处　" + md(doc["review"]["unresolved"])]
+    out += ["", "复读说明　" + md(audit["reread"])]
+    for key, name in REVIEW.items():
+        if not deep or key != "innovation":
+            out += ["", name + "　" + md(doc["review"][key])]
     return "\n".join(out).strip() + "\n"
