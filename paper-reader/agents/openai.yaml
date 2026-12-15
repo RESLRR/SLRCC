@@ -1,4 +1,4 @@
 interface:
   display_name: "Paper Reader · 科学问题精读"
-  short_description: "凝练作者的科学问题，逐图核验临床、生信和基础研究证据及其边界"
-  default_prompt: "用 $paper-reader 精读这篇论文。先用一句话提炼作者的科学问题，给出原文依据，再用每张图表核对作者实际回答到了哪一步。"
+  short_description: "结合读者学科精读全文，按行文逐一讲透主图与补图，独立评议论证与研究启发"
+  default_prompt: "用 $paper-reader 精读正文和补充材料。先了解我的学科，再从科学问题到独立评议梳理全文，按行文逐个讲解主图和补图的每个子图，解释作者为什么走到下一步。"
