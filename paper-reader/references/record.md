@@ -76,7 +76,7 @@
 
 bridges 每项有 `from, to`（证据 ID）、`overlap`（样本或数据重合）、`link`（承接关系）、`limit`（限制）。在不同领域之间核查材料、单位与推断。单一证据里的多个视角由 interface 接续；其他未连接的领域用 bridges 说明，包括无法衔接的原因。单一领域也可以用 bridges。
 
-### passages[] 原文单元、absent 和 review
+### passages[] 原文单元和 absent
 
 每段按原文顺序填 `id, section, at, original, zh, comment, evidence`。section 为 abstract、results、discussion、conclusion 或 body。comment 分开说清作者的论点和证据，evidence 是有关证据 ID 数组。结果段必须有对应证据。原文受限时改用 `summary, restriction` 两个字段替代 original 和 zh，模式为 partial。
 

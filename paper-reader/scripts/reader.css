@@ -114,6 +114,7 @@ blockquote{white-space:pre-line;color:#334b52;line-height:1.66;font-family:var(-
  main,header,footer{padding:0;max-width:none}
  h1{font-size:21pt}h2{font-size:17pt}h3{font-size:14pt}
  h1,h2,h3,h4,dt,.kicker,.meta{break-after:avoid}
+ h1,h2,h3,h4{break-inside:avoid}
  h1,h2,h3,h4,p,dd{orphans:2;widows:2}
  nav,.jump,.zoom summary span{display:none}
  section{padding-top:1.4rem}
