@@ -1,5 +1,6 @@
 ---
 name: paper-reader
+license: "Copyright 2026 RESLRR. All rights reserved. https://github.com/RESLRR/SLRCC/blob/v1/LICENSE"
 description: "用于论文精读、文献汇报、逐图讲解、双语对照与独立评议。从原文凝练科学问题，按作者行文逐一解读主图、补图的每个子图，核查机制与因果证据，联系读者学科和课题。适用于临床、基础研究、生信、混合研究、方法、综述与理论等。Use for critical paper reading and panel-by-panel interpretation of papers and supplements from PDFs, DOIs or excerpts."
 ---
 

@@ -1,4 +1,10 @@
-# SLRCC · Paper Reader
+[![SLRCC · 逐图读懂论文](.github/slrcc.jpg)](https://reslrr.github.io/SLRCC/)
+
+# SLRCC · Paper Reader V1
+
+[经典版主页](https://reslrr.github.io/SLRCC/) · [试读 V1](https://reslrr.github.io/SLRCC/report.html) · [下载 v1.0.0](https://github.com/RESLRR/SLRCC/releases/download/v1.0.0/paper-reader.zip) · [查看 PRO](https://reslrr.github.io/SLRCC/pro/) · [版权声明](LICENSE)
+
+这里保留经典版的全文评议和逐图九问。需要整图与子图双向跳转、搜索图号和三档阅读时，可前往 [PRO 分支](https://github.com/RESLRR/SLRCC/tree/pro)。使用本项目请先确认授权。
 
 **沿着作者的行文，读懂每个实验为何出现，以及哪条证据改变了答案。**
 
@@ -31,7 +37,7 @@
 
 ## 安装
 
-从**要使用的分支**下载源码，将完整的 [paper-reader](paper-reader/) 目录复制到 Codex 的个人技能目录。默认位置为 `~/.codex/skills/paper-reader/`，Windows 通常是 `%USERPROFILE%\.codex\skills\paper-reader\`。如果自定义了 `CODEX_HOME`，使用其下的 `skills` 目录。确认 `paper-reader/SKILL.md`、`agents/`、`references/`、`scripts/` 在同一层。已有同名技能时先另存原版，不要把新旧目录叠放。重新打开客户端后在新会话中调用。
+从 [v1 分支](https://github.com/RESLRR/SLRCC/tree/v1)下载源码，将完整的 [paper-reader](paper-reader/) 目录复制到 Codex 的个人技能目录。默认位置为 `~/.codex/skills/paper-reader/`，Windows 通常是 `%USERPROFILE%\.codex\skills\paper-reader\`。如果自定义了 `CODEX_HOME`，使用其下的 `skills` 目录。确认 `paper-reader/SKILL.md`、`agents/`、`references/`、`scripts/` 在同一层。已有同名技能时先另存原版，不要把新旧目录叠放。重新打开客户端后在新会话中调用。
 
 无需把仓库的测试和样例目录一起安装。问答只需阅读指令。生成报告用 Python 3.10 或更高版本，图像处理另需 Pillow。直接渲染 PDF 时使用 Poppler 或 pypdfium2。可在独立虚拟环境里安装依赖。
 
@@ -67,3 +73,7 @@ python -m unittest discover -s tests -v
 - [报告格式](paper-reader/references/report.md) · [第 4 版字段](paper-reader/references/record.md) · [虚构示例](examples/mixed/)
 - 原临床、生信和分流入口合并为一个技能。原有六类生信专题按需读取，基础与其他研究方法作为同一技能下的视角。新版的分图规则取代旧版只展示整图的限制。
 - 第 3 版清单仍可读取，新建报告使用第 4 版。迁移时保留原文件，从原文补齐全文评议、分图九问及独立核对的段落引述次序。程序可检查缺项、顺序差异、切片和文件一致性，不能代替真实论文试读和科学评议。
+
+## 版权与授权
+
+© 2026 RESLRR，保留全部权利。本项目未授予开源许可。使用前请阅读[版权声明](LICENSE)。需要另行授权时，可[联系维护者](https://github.com/RESLRR/SLRCC/issues/new)说明用途。请勿公开提交论文、个人信息或保密材料。
