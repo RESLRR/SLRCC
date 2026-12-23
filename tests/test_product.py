@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_product as product  # noqa: E402
 
 SLUG = "slr-paperreaing-pro"
-SOURCE = f"https://github.com/RESLRR/SLRCC/tree/SLR-PAPERREAING-PRO/{SLUG}"
+SOURCE = f"https://github.com/RESLRR/SLRCC/tree/pro/{SLUG}"
 
 
 class ProductTests(unittest.TestCase):

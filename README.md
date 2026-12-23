@@ -1,14 +1,23 @@
+[![SLRCC · 逐图读懂论文](docs/assets/slrcc.jpg)](https://reslrr.github.io/SLRCC/pro/)
+
 # SLR-PAPERREAING-PRO
 
-**读懂一张子图，也看清它怎样改变整篇论文的结论。**
+**读懂每张图，看清结论的边界。**
 
-[产品介绍和安装](https://reslrr.github.io/SLRCC/pro/) · [直接下载 ZIP](https://reslrr.github.io/SLRCC/pro/SLR-PAPERREAING-PRO.zip) · [打开虚构示例](https://reslrr.github.io/SLRCC/pro/demo.html) · [技能目录](slr-paperreaing-pro/)
+[产品主页](https://reslrr.github.io/SLRCC/pro/) · [在线试读](https://reslrr.github.io/SLRCC/pro/demo.html#item-F1C) · [安装指南](https://reslrr.github.io/SLRCC/pro/#install) · [下载 PRO](https://reslrr.github.io/SLRCC/pro/SLR-PAPERREAING-PRO.zip) · [版权声明](LICENSE)
 
-这是一个采用 [Agent Skills 格式](https://agentskills.io/specification) 的论文精读技能。给它正文、补充材料和已有的高清图集，可以只追问一个结论，也可以生成可离线阅读的双语报告和完整的 Markdown 证据清单。图表和解读可相互跳转。
+这是一款面向论文精读和组会汇报的 [Agent Skill](https://agentskills.io/specification)。交给它论文正文、补充材料和图集，按作者的引图顺序追踪每个结论，最后得到一份可离线阅读的双语 HTML 报告和一份 Markdown 证据清单。
+
+**用一分钟试读**　打开[示例补图 S1A](https://reslrr.github.io/SLRCC/pro/demo.html#item-S1A)，点「回主图」再在整图中选 C。切到「九问」，看看图中文字与圆点位置能否相互印证。示例中的研究和数据均为虚构。
+
+| 版本 | 适合的阅读方式 | 入口 |
+| --- | --- | --- |
+| **PRO** · 当前版 | 在整图、子图和补图间往返，按图号搜索，切换速览、精读与九问 | [技能目录](slr-paperreaing-pro/) · [试读](https://reslrr.github.io/SLRCC/pro/demo.html) |
+| **V1** · 经典版 | 沿正文顺序通读全文评议和逐图九问 | [经典版分支](https://github.com/RESLRR/SLRCC/tree/v1) · [经典版主页](https://reslrr.github.io/SLRCC/) |
 
 ## 安装
 
-从下列三种方式中选择一种。项目分支已从 `v2` 改名为 `SLR-PAPERREAING-PRO`，技能目录和调用标识为 `slr-paperreaing-pro`。
+请先确认使用授权，再选择一种方式。默认分支为 `pro`，技能标识为 `slr-paperreaing-pro`。
 
 ### 复制给 Agent
 
@@ -16,7 +25,7 @@
 
 ~~~text
 请按当前 Agent 支持的方式将这个技能安装到本项目。
-https://github.com/RESLRR/SLRCC/tree/SLR-PAPERREAING-PRO/slr-paperreaing-pro
+https://github.com/RESLRR/SLRCC/tree/pro/slr-paperreaing-pro
 请保留完整目录，遇到同名技能先询问。安装后检查 SKILL.md 和配套文件，并告诉我如何调用。若无法自动安装，请给出适用于本客户端的导入步骤。
 ~~~
 
@@ -25,7 +34,7 @@ https://github.com/RESLRR/SLRCC/tree/SLR-PAPERREAING-PRO/slr-paperreaing-pro
 在项目目录运行 [Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-add)，按提示选择目标 Agent 和范围。请先准备 Node.js 22.20 或更高版本和 Git。仅检查可用技能时在末尾加上 `--list`。
 
 ~~~sh
-npx skills add https://github.com/RESLRR/SLRCC/tree/SLR-PAPERREAING-PRO/slr-paperreaing-pro
+npx skills add https://github.com/RESLRR/SLRCC/tree/pro/slr-paperreaing-pro
 ~~~
 
 ### 手动导入
@@ -87,3 +96,7 @@ python tools/build_product.py --out work/product
 脚本从阅读清单和独立复读记录生成结果，负责结构、图片和文件一致性校验。科学问题、图像边界、证据含义和机制判断都需要回到原文复核。新报告使用第 4 版清单，仍可读取第 3 版历史记录。导航扩展字段是可选项。
 
 [主入口](slr-paperreaing-pro/SKILL.md) · [提炼科学问题](slr-paperreaing-pro/references/question.md) · [切片复核](slr-paperreaing-pro/references/panels.md) · [报告规范](slr-paperreaing-pro/references/report.md) · [字段约定](slr-paperreaing-pro/references/record.md)
+
+## 版权与授权
+
+© 2026 RESLRR，保留全部权利。本项目未授予开源许可。使用前请阅读[版权声明](LICENSE)。需要另行授权时，可[联系维护者](https://github.com/RESLRR/SLRCC/issues/new)说明用途。请勿公开提交论文、个人信息或保密材料。

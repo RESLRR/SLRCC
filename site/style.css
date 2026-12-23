@@ -1099,6 +1099,8 @@ code {
   width: 30px;
 }
 .foot-links {
+  flex-wrap: wrap;
+  row-gap: 8px;
   color: #ebd39e;
   font-size: 13px;
 }

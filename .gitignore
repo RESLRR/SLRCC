@@ -12,3 +12,7 @@ outputs/
 **/ledger.md
 **/signatures.txt
 *.pdf
+
+# Fixed public V1 teaching material, served alongside PRO.
+!/docs/report.html
+!/docs/ledger.md

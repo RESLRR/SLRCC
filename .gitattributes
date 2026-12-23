@@ -1,0 +1,2 @@
+# Preserve the exact bytes served by Pages, including downloadable checksums.
+docs/** -text

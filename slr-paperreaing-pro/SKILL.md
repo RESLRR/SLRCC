@@ -1,5 +1,6 @@
 ---
 name: slr-paperreaing-pro
+license: "Copyright 2026 RESLRR. All rights reserved. https://github.com/RESLRR/SLRCC/blob/pro/LICENSE"
 description: "用于论文精读、文献汇报、逐子图讲解、双语对照与独立评议。从原文凝练科学问题，按作者行文解读每张主图和补图，追溯候选靶点的取舍，逐环核查机制证据。可生成带整图与子图双向导航、图号速查、缩放和三档阅读的离线 HTML。适用于临床、基础研究、生信、混合研究、方法、综述与理论等。Use for critical paper reading, candidate selection, causal evidence review and panel-by-panel interpretation of papers and supplements from PDFs, DOIs or excerpts."
 ---
 

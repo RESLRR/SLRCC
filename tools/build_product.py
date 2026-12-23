@@ -19,7 +19,7 @@ NAME = "SLR-PAPERREAING-PRO"
 SLUG = NAME.lower()
 SKILL = ROOT / SLUG
 SITE = ROOT / "site"
-SOURCE = f"https://github.com/RESLRR/SLRCC/tree/{NAME}/{SLUG}"
+SOURCE = f"https://github.com/RESLRR/SLRCC/tree/pro/{SLUG}"
 PUBLIC = "https://reslrr.github.io/SLRCC/pro/"
 INSTALL = (
     f"请按当前 Agent 支持的方式将这个技能安装到本项目。\n{SOURCE}\n"
