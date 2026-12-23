@@ -64,4 +64,4 @@ The type I protein difference was −0.10 relative units (−0.45 to 0.25, Fig. 
 
 ![A. Type I protein signal.](figure-s1.png)
 
-All values are participant-level summaries.
+This comparison follows up the type I transcript finding in Figure 1C of the main text. All values are participant-level summaries.

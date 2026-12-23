@@ -7,7 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 MIXED = ROOT / "examples" / "mixed"
 SELECTION = ROOT / "examples" / "selection"
-sys.path.insert(0, str(ROOT / "paper-reader" / "scripts"))
+sys.path.insert(0, str(ROOT / "slr-paperreaing-pro" / "scripts"))
 
 from panels import reviewed_images  # noqa: E402
 from reader import prepare  # noqa: E402
@@ -19,7 +19,7 @@ def article(html, key):
     return html.split(f'id="{key}"', 1)[1].split("</article>", 1)[0]
 
 
-class ReportV2Tests(unittest.TestCase):
+class ReportProTests(unittest.TestCase):
     def test_fixed_scheme_a(self):
         html = prepare(MIXED / "reading.json", MIXED / "audit.json")["report.html"]
         expected = {"paper": "#FFFFFF", "ink": "#263849", "navy": "#183653", "sub": "#54677A",
@@ -33,7 +33,7 @@ class ReportV2Tests(unittest.TestCase):
         doc, audit = (read_json(MIXED / name) for name in ("reading.json", "audit.json"))
         item = next(e for e in doc["evidence"] if e["id"] == "F1C")
         item["conflict"] = "图 1C 圆点偏离标注的 −0.30，需核对原始估计。"
-        audit["conflicts"] = ["F1C"]
+        self.assertIn("F1C", audit["conflicts"])
         images = reviewed_images(doc, MIXED, audit["crops"])
         panel = article(render_html(doc, audit, validate(doc, audit), images), "item-F1C")
         self.assertIn(item["conflict"], panel.split("</ol>", 1)[1].split('<div class="context">', 1)[0])
@@ -77,16 +77,16 @@ class ReportV2Tests(unittest.TestCase):
             self.assertEqual(body.count("&lt;em&gt;例&lt;/em&gt;"), 3)
         self.assertIn(r"\| A &amp; B", ledger)
 
-    def test_single_reading_view_with_independent_panel_expansion(self):
+    def test_depths_with_independent_panel_expansion(self):
         files = prepare(MIXED / "reading.json", MIXED / "audit.json")
         html, ledger = files["report.html"], files["ledger.md"]
-        for removed in ('type="radio"', 'name="depth"', 'id="depth-', "#depth-", "速览"):
-            self.assertNotIn(removed, html)
-        css = html.split("<style>", 1)[1].split("</style>", 1)[0]
-        screen, printing = css.split("@media print", 1)
-        self.assertIn(".local:not(:checked)~.steps li:not(.q6,.q7,.q8)", screen)
-        self.assertNotIn(".local:not(:checked)", printing)
-        self.assertNotRegex(html, r"<input [^>]*\bchecked\b")
+        self.assertEqual(re.findall(r'name="depth" id="depth-(\w+)"( checked)?',html),
+                         [("quick",""), ("standard"," checked"), ("full","")])
+        css=html.split("<style>",1)[1].split("</style>",1)[0]
+        screen=css.split("@media print",1)[0]
+        self.assertIn(".local:not(:checked)~.steps li:not(.q6,.q7,.q8)",screen)
+        self.assertIn("li:not(.q7)",screen)
+        self.assertNotRegex(html,r'<input type="checkbox"[^>]*\bchecked\b')
         for key in ("F1A", "F1B", "F1C", "F1D", "S1A"):
             panel = article(html, "item-" + key)
             self.assertEqual(html.count(f'data-panel-image="{key}"'), 1)

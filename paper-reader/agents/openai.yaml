@@ -1,4 +1,0 @@
-interface:
-  display_name: "Paper Reader v2 · 科学问题精读"
-  short_description: "逐子图精读正文与补充材料，追溯候选取舍，审查机制证据，生成离线图文报告"
-  default_prompt: "用 $paper-reader 精读正文和补充材料。结合我的学科，从科学问题到独立评议梳理全文，按行文展示和讲解每个子图。若有候选筛选和机制主张，追溯各候选的去向，逐环判断证据。生成方案 A 的离线 HTML 和 Markdown 清单。"

@@ -1,81 +1,89 @@
-# SLRCC · Paper Reader v2
+# SLR-PAPERREAING-PRO
 
-**沿着作者的行文，读懂每个实验为何出现，以及哪条证据改变了答案。**
+**读懂一张子图，也看清它怎样改变整篇论文的结论。**
 
-只安装一个技能 `$paper-reader`。解读前先了解读者的学科，已有信息无需重复提供。课题可选，也可以直接说“按通用视角读”。同一篇文章可以结合临床、测序、组织成像、模型或理论解读。
+[产品介绍和安装](https://reslrr.github.io/SLRCC/pro/) · [直接下载 ZIP](https://reslrr.github.io/SLRCC/pro/SLR-PAPERREAING-PRO.zip) · [打开虚构示例](https://reslrr.github.io/SLRCC/pro/demo.html) · [技能目录](slr-paperreaing-pro/)
 
-全文精读覆盖正文和补充材料。可在聊天中阅读，也可生成离线 HTML 和 Markdown 证据清单。
-
-1. **全文深度精读**。先提炼科学问题，再讲研究背景、研究思路、研究方法、主要结论、创新性、文章缺点、学科联系、研究启发、精读者的独立观点和可继续讨论的科学问题。独立观点和追问可以回查图表依据。
-2. **逐图精读**。主图和补图的每个子图都按九问讲解，依次说明动机、上一步的疑问、方法原理、分组对照、指标、结果、结论、证据是否充分和后续动机。按正文首次引用顺序穿插图表和文字证据，重复引用回链，仅见于补充材料或图注的项目也要读。详见[精读指南](paper-reader/references/close-reading.md)。
-
-## v2 的三项改进
-
-1. **追溯作者为什么选这个靶点。** 同图只有几个候选时逐一说明，未进入下一步的候选也要交代。点击后续证据编号可回到对应图表。详见[候选与机制指南](paper-reader/references/selection-mechanism.md)。
-2. **逐环判断机制证据。** 分别核查每一段关系及中介主张，标明模型、支持程度、反证与替代解释。判断与证据可以双向跳转。原文数字冲突时保留两处说法和出处。
-3. **直接看子图。** HTML 只生成一份精读版，固定使用[方案 A](paper-reader/references/report.md)，白底、海军蓝标题、深青结论、赭黄边界、暗红冲突。每张子图保留原色及必要的共用图例，直接展示观察、判断和推断边界。点击“展开本图详解”可查看该图的完整九问，其他子图保持原样。打印和 Markdown 保留完整九问。
-
-版本号 v2 指技能版本。调用名仍为 `$paper-reader`，新报告沿用第 4 版清单，已有清单可继续读取。
-
-## 读者会看到什么
-
-以下例子使用[完全虚构的短文和图表](examples/mixed/source.md)。
-
-> 老年人步行后力量恢复快慢与肌肉 R 信号的关系，能否仅由肌纤维类型比例不同解释？
-
-这个问法保留了研究开始前的不确定性。只说“分析肌肉单核测序数据”会丢掉作者想区分的两种解释。直接写“R 如何导致恢复变慢”又会把方向和因果关系提前当成事实。
-
-| 原文线索 | 它帮助回答什么 |
-| --- | --- |
-| 引言末段、摘要目的、方案 | 主问是作者明示的，还是根据文中不同线索重建的？ |
-| 图 1A、表 1 | 哪些人进入比较？整体差别是否存在？ |
-| 图 1B | 两组构成是否不同？ |
-| 图 1C、D | 固定类型后差异还在吗？每一型的结果是否同样明确？ |
-| 补图 S1A | 蛋白测量是否给出一致证据？是否用了独立样本？ |
-
-每张编号图保留整图。每个分图在讲解旁有按原始像素截取的局部图，必要时另附共用图例。点图可以放大或还原，点证据编号可以在主问与分图之间往返。准确裁切依赖原图和目视复核。无法分清的区域保留整图定位和限制说明。
-
-示例还保留了一处值得练习的图文冲突。图 1C 的点估计写作 −0.30，圆点却不在 −0.3 刻度上。报告分别记录原文数字、图形所见和需要回查的内容。不能把读图者猜测的数值换进原图。
-
-另一篇[虚构短文](examples/selection/source.md)并列三个候选信号。作者只在第二批读者中核对 A 的方向。报告保留 B、C 的去向，标出表格的 +3 和正文的 +4，并分别判断“两批变化同向”和“A 导致反应变慢”。
+这是一个采用 [Agent Skills 格式](https://agentskills.io/specification) 的论文精读技能。给它正文、补充材料和已有的高清图集，可以只追问一个结论，也可以生成可离线阅读的双语报告和完整的 Markdown 证据清单。图表和解读可相互跳转。
 
 ## 安装
 
-从**要使用的分支**下载源码，将完整的 [paper-reader](paper-reader/) 目录复制到 Codex 的个人技能目录。默认位置为 `~/.codex/skills/paper-reader/`，Windows 通常是 `%USERPROFILE%\.codex\skills\paper-reader\`。如果自定义了 `CODEX_HOME`，使用其下的 `skills` 目录。确认 `paper-reader/SKILL.md`、`agents/`、`references/`、`scripts/` 在同一层。已有同名技能时先另存原版，不要把新旧目录叠放。重新打开客户端后在新会话中调用。
+从下列三种方式中选择一种。项目分支已从 `v2` 改名为 `SLR-PAPERREAING-PRO`，技能目录和调用标识为 `slr-paperreaing-pro`。
 
-无需把仓库的测试和样例目录一起安装。问答只需阅读指令。生成报告用 Python 3.10 或更高版本，图像处理另需 Pillow。直接渲染 PDF 时使用 Poppler 或 pypdfium2。可在独立虚拟环境里安装依赖。
+### 复制给 Agent
+
+把下列请求粘贴到可以联网和管理项目文件的 Agent。先核对来源和目标目录，再确认执行。
+
+~~~text
+请按当前 Agent 支持的方式将这个技能安装到本项目。
+https://github.com/RESLRR/SLRCC/tree/SLR-PAPERREAING-PRO/slr-paperreaing-pro
+请保留完整目录，遇到同名技能先询问。安装后检查 SKILL.md 和配套文件，并告诉我如何调用。若无法自动安装，请给出适用于本客户端的导入步骤。
+~~~
+
+### 通过命令行
+
+在项目目录运行 [Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-add)，按提示选择目标 Agent 和范围。请先准备 Node.js 22.20 或更高版本和 Git。仅检查可用技能时在末尾加上 `--list`。
+
+~~~sh
+npx skills add https://github.com/RESLRR/SLRCC/tree/SLR-PAPERREAING-PRO/slr-paperreaing-pro
+~~~
+
+### 手动导入
+
+[下载单技能包](https://reslrr.github.io/SLRCC/pro/SLR-PAPERREAING-PRO.zip)。支持 ZIP 导入的客户端可直接选择该文件。需要目录时，将解压后的整个 `slr-paperreaing-pro` 文件夹放入客户端指定的技能目录。确认入口 `slr-paperreaing-pro/SKILL.md` 与配套的 `agents/`、`references/`、`scripts/` 齐全。先备份同名旧版，刷新技能列表或新建会话后按所用工具的方式调用。
+
+普通问答可以直接开始。生成离线报告需要 Python 3.10 或更高版本，处理图片还需 Pillow，直接渲染 PDF 需要 Poppler 或 pypdfium2。缺少依赖时可在独立 Python 环境中运行以下命令。
 
 ```sh
 python -m pip install "Pillow>=10" "pypdfium2>=4"
 ```
 
-## 三种用法
+## 第一次提问
 
-- `$paper-reader 这篇论文作者真正要问什么？用一句话概括，指出引言依据和能区分两种解释的关键证据。`
-- `$paper-reader 逐个讲 Figure 2 的 A 到 H。裁出每一张子图，说明比较、读数、方法、推断边界以及如何回答主问题。`
-- `$paper-reader 我的方向是运动康复。请精读正文和补充材料，按行文讲每个子图，评议证据与课题启发，生成双语 HTML 和 Markdown 清单。`
-
-只有标题或摘要时先说明可判断的范围。图谱、方法、综述、理论和定性文章沿用同一提问方法，根据证据形态调整，不虚构假设、图表或实验。
-
-## 用示例检验安装
-
-在**仓库根目录**运行，输出使用新目录。示例自带复核过的坐标和签名，供核验工具使用。处理自己的材料时必须根据实际图像重新标注与核对。
-
-```sh
-python paper-reader/scripts/panels.py preview examples/mixed/reading.json --out work/preview
-python paper-reader/scripts/reader.py check examples/mixed/reading.json examples/mixed/audit.json
-python paper-reader/scripts/reader.py build examples/mixed/reading.json examples/mixed/audit.json --out work/report
-python paper-reader/scripts/reader.py verify examples/mixed/reading.json examples/mixed/audit.json --out work/report
-python paper-reader/scripts/reader.py build examples/selection/reading.json examples/selection/audit.json --out work/selection
-python paper-reader/scripts/reader.py verify examples/selection/reading.json examples/selection/audit.json --out work/selection
-python -m unittest discover -s tests -v
+```text
+请用 slr-paperreaing-pro 按通用视角精读所附正文、补充材料和图集。先用一句话说清科学问题，再按正文首次引用顺序逐个讲主图和补图，核对图文分歧，生成带图表导航的离线 HTML 和 Markdown 清单。
 ```
 
-打开 `work/report/` 与 `work/selection/` 目录中的 `report.html` 和 `ledger.md`。脚本只在本地处理提供的清单和图片，不联网检索论文，也不会自行推断科学问题。提问、原文判断、坐标定位与独立复核由阅读者完成。
+也可以指定研究方向或问题。举例来说，“只讲图 2 的 A 到 H。作者为什么选择这个靶点？每个分图都回答九问，指出哪些替代解释还在。” 只提供摘要时，报告会注明材料范围。
 
-## 修改和迁移
+## 阅读与导航
 
-- [主入口](paper-reader/SKILL.md) · [科学问题提炼法](paper-reader/references/question.md) · [逐子图核对](paper-reader/references/panels.md)
-- [报告格式](paper-reader/references/report.md) · [第 4 版字段](paper-reader/references/record.md) · [虚构示例](examples/mixed/)
-- 原临床、生信和分流入口合并为一个技能。原有六类生信专题按需读取，基础与其他研究方法作为同一技能下的视角。新版的分图规则取代旧版只展示整图的限制。
-- 第 3 版清单仍可读取，新建报告使用第 4 版。迁移时保留原文件，从原文补齐全文评议、分图九问及独立核对的段落引述次序。程序可检查缺项、顺序差异、切片和文件一致性，不能代替真实论文试读和科学评议。
+| 操作 | 用途 |
+| --- | --- |
+| 顶部“图表导航”或 `/` | 按图号、表号或关键词查找，选择字母直达子图 |
+| “查看整图”或 `W` | 在原图中标出刚才的分图，点选另一区域进入解读 |
+| 关联主图、相关补图 | 依据原图注明示的关系互相跳转 |
+| “返回” | 恢复跳转前的阅读位置 |
+| `←` 和 `→` | 按图注登记顺序切换同图的分图 |
+| `[` 和 `]` | 按作者首次引用顺序切换，主图与补图可以交错 |
+| “速览、精读、九问” | 看结论、看结果及边界、查看完整九问。可单独展开一幅图 |
+| “Aa” 与图片查看器 | 调整字号和图文布局，在大图中缩放、平移或选择子图。窄屏自动上下排列 |
+
+仅含表格和文字的报告使用行文索引。有图的 `report.html` 内嵌原图、切片、样式及固定导航脚本，离线即可阅读。禁用脚本时仍有静态图表链接。打印与 `ledger.md` 保留完整九问。阅读器不主动联网，只有手动打开来源链接才需要访问外部站点。
+
+## 读到什么
+
+- **全文评议**涵盖科学问题、研究背景、研究思路、方法、结论、创新、局限、学科联系、研究启发、独立判断与讨论问题。
+- **逐图九问**依次解释动机、前一步的疑问、方法原理、分组对照、指标、观察结果、支持的结论、证据边界和下一步。参阅[精读指南](slr-paperreaing-pro/references/close-reading.md)。
+- **追溯候选与机制**保留未入选项的去向、各环节的证据强度和替代解释。图表与正文不一致时就地列出两种说法。参阅[评议指南](slr-paperreaing-pro/references/selection-mechanism.md)。
+
+## 样例和复核
+
+[样例一](examples/mixed/source.md)是虚构的肌肉恢复研究。图 1C 的点估计标注和圆点位置不一致，可用于练习图文核对。[样例二](examples/selection/source.md)用无图材料演示候选去向和机制判断。示例均为教学数据。
+
+从本仓库根目录运行以下命令。每次构建使用尚不存在的输出文件夹。
+
+```sh
+python slr-paperreaing-pro/scripts/panels.py preview examples/mixed/reading.json --out work/preview
+python slr-paperreaing-pro/scripts/reader.py check examples/mixed/reading.json examples/mixed/audit.json
+python slr-paperreaing-pro/scripts/reader.py build examples/mixed/reading.json examples/mixed/audit.json --out work/demo
+python slr-paperreaing-pro/scripts/reader.py verify examples/mixed/reading.json examples/mixed/audit.json --out work/demo
+python -m unittest discover -s tests -v
+python tools/build_product.py --out work/product
+```
+
+产品页的源码在 [site](site/)。构建器只打包正式技能文件和仓库内指定的虚构样例，生成可直发的单文件 HTML、ZIP、示例报告与校验信息。不会扫描用户的论文目录。
+
+脚本从阅读清单和独立复读记录生成结果，负责结构、图片和文件一致性校验。科学问题、图像边界、证据含义和机制判断都需要回到原文复核。新报告使用第 4 版清单，仍可读取第 3 版历史记录。导航扩展字段是可选项。
+
+[主入口](slr-paperreaing-pro/SKILL.md) · [提炼科学问题](slr-paperreaing-pro/references/question.md) · [切片复核](slr-paperreaing-pro/references/panels.md) · [报告规范](slr-paperreaing-pro/references/report.md) · [字段约定](slr-paperreaing-pro/references/record.md)

@@ -170,7 +170,9 @@ def check_evidence(index, version):
         if kind == "panel":
             f = choice(e.get("figure"), index["figures"], k + ".figure")
             label = e["label"].strip()
-            require(not re.search(r"[A-Za-z0-9]\s*(?:[-–—/&,，、~]|and\b|和|至|与)\s*[A-Za-z0-9]", label, re.I),
+            # Allow a single nested label such as A-1, but still reject A-D or A-1/A-2.
+            nested = re.fullmatch(r"[a-zA-Z]+-\d+(?:\.\d+)*", label)
+            require(nested or not re.search(r"[A-Za-z0-9]\s*(?:[-–—/&,，、~]|and\b|和|至|与)\s*[A-Za-z0-9]", label, re.I),
                     f"{k} 每个分图需单列，不要合并标签")
             require(label not in panels[f], f"{k} 分图标签重复")
             panels[f].append(label)
@@ -376,6 +378,65 @@ def audit_inventory(doc, index, audit, panels, sections):
                                      for p, first in narrative(doc)])
 
 
+def validate_navigation(doc, index, review):
+    """Check optional source-backed links and supplementary annotation rectangles."""
+    figures = index["figures"]
+    related, regions = {}, {}
+    for key, f in figures.items():
+        if "related_main" in f:
+            ids = f["related_main"]
+            require(f["supplement"] and isinstance(ids, list) and bool(ids),
+                    f"{key}.related_main 仅用于补图，需列出所对应的主图 ID")
+            require(all(isinstance(k, str) and k in figures and not figures[k]["supplement"]
+                        and not is_abstract(figures[k]) for k in ids)
+                    and len(ids) == len(set(ids)), f"{key} 的关联主图无效或重复")
+            related[key] = ids
+        if "graphical_abstract" in f:
+            require(type(f["graphical_abstract"]) is bool and
+                    not (f["graphical_abstract"] and f["supplement"]),
+                    f"{key}.graphical_abstract 需要布尔值且不能把补图标为图形摘要")
+        if "navigation_regions" in f:
+            zones = f["navigation_regions"]
+            require(isinstance(zones, list) and bool(zones) and "image" in f,
+                    f"{key}.navigation_regions 需要带原图的非空数组")
+            for z in zones:
+                require(isinstance(z, dict) and set(z) == {"panel","shared","box"},
+                        f"{key} 附属区域字段需要 panel、shared 和 box")
+                p, code, box = z["panel"],z["shared"],z["box"]
+                e = index["evidence"].get(p) if isinstance(p,str) else None
+                shared = f.get("shared",{})
+                require(e and e.get("figure")==key and isinstance(code,str) and
+                        isinstance(shared,dict) and isinstance(shared.get(code),dict) and
+                        isinstance(e.get("crop"),dict) and "box" in e["crop"] and
+                        isinstance(e["crop"].get("shared"),list) and code in e["crop"]["shared"],
+                        f"{key} 附属区域必须属于已登记的切片和图例")
+                outer = shared[code].get("box")
+                require(all(isinstance(b,list) and len(b)==4 and all(type(x) is int for x in b)
+                            for b in [box,outer]), f"{key} 附属区域需要四个整数坐标")
+                require(outer[0]<=box[0]<box[2]<=outer[2] and
+                        outer[1]<=box[1]<box[3]<=outer[3], f"{key} 附属区域超出了图例范围")
+            others=[]
+            for item in index["evidence"].values():
+                crop = item.get("crop")
+                if item.get("figure") == key and isinstance(crop, dict) and "box" in crop:
+                    b = crop["box"]
+                    if isinstance(b,list) and len(b)==4 and all(type(x) is int for x in b):
+                        others.append(b)
+            for z in zones:
+                x,y,u,v=z["box"]
+                require(not any(x<r and l<u and y<b and t<v for l,t,r,b in others),
+                        f"{key} 额外点击区域不得与其他图块重叠")
+                others.append(z["box"])
+            regions[key] = zones
+    for name,value in (("figure_links", related), ("navigation_regions",regions)):
+        if value or name in review:
+            require(review.get(name)==value, f"独立复核 {name} 不一致，请回查图注与图版")
+
+
+def is_abstract(f):
+    return bool(f.get("graphical_abstract",f["id"]=="GA" and not f["supplement"]))
+
+
 def validate(doc, audit):
     require(doc.get("schema_version") in (3, 4), "新报告请用 schema_version 4，兼容第 3 版清单")
     fields(doc, "paper_id title citation", "reading")
@@ -404,6 +465,7 @@ def validate(doc, audit):
             require(mode == "partial", f"{k} 缺少整图，只能交付 partial")
             fields(f, "missing", k)
     audit_inventory(doc, index, audit, panels, sections)
+    validate_navigation(doc, index, audit)
     check_analysis(doc, index, audit)
     if doc["schema_version"] == 4:
         check_close_reading(doc, index)

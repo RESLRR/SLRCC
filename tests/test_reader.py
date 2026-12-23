@@ -13,7 +13,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "examples" / "mixed"
-SCRIPTS = ROOT / "paper-reader" / "scripts"
+SCRIPTS = ROOT / "slr-paperreaing-pro" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from panels import reviewed_images  # noqa: E402
@@ -201,8 +201,9 @@ class ReaderTests(unittest.TestCase):
         self.doc["schema_version"] = self.audit["schema_version"] = 3
         self.doc.pop("reader")
         self.audit.pop("narrative")
+        self.audit.pop("conflicts",None)
         for item in self.e:
-            for field in ("previous", "principle", "controls", "sufficiency"):
+            for field in ("conflict", "previous", "principle", "controls", "sufficiency"):
                 item.pop(field, None)
         html = render_html(self.doc, self.audit, self.validate(), self.images())
         self.assertIn("第 3 版", html)
@@ -483,7 +484,7 @@ class ReaderTests(unittest.TestCase):
                     self.assertTrue(target.exists(), (path.name, link))
                     if path.is_relative_to(SCRIPTS.parent):
                         self.assertTrue(target.is_relative_to(SCRIPTS.parent))
-        self.assertIn("$paper-reader", (SCRIPTS.parent / "agents" / "openai.yaml").read_text(encoding="utf-8"))
+        self.assertIn("$slr-paperreaing-pro", (SCRIPTS.parent / "agents" / "openai.yaml").read_text(encoding="utf-8"))
 
     def test_command_line_pipeline(self):
         with tempfile.TemporaryDirectory() as tmp:

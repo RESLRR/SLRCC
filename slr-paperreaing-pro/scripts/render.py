@@ -4,8 +4,10 @@ from __future__ import annotations
 from html import escape as h
 from pathlib import Path
 
+from navigation import Atlas, dimensions, policy, runtime
+
 from validation import (
-    ANCHORS, DOMAINS, KINDS, MECHANISM_STATUS, MODES, ORIGINS, RELATIONS, ROLES, SECTIONS, narrative,
+    ANCHORS, DOMAINS, KINDS, MECHANISM_STATUS, MODES, ORIGINS, RELATIONS, ROLES, SECTIONS, is_abstract, narrative,
 )
 
 REVIEW = {"consistency": "原文对照", "innovation": "新增认识", "citations": "关键引文", "unresolved": "仍待回答"}
@@ -77,8 +79,12 @@ def panel_rows(e, methods):
 def count_items(doc):
     figures, items = doc["figures"], doc["evidence"]
     counts = {}
+    abstracts = {f["id"] for f in figures if is_abstract(f)}
+    if abstracts:
+        counts["图形摘要"] = len(abstracts)
+        counts["图形摘要分图"] = sum(e.get("figure") in abstracts for e in items)
     for sup, prefix in ((False, "主"), (True, "补充")):
-        figs = {f["id"] for f in figures if f["supplement"] == sup}
+        figs = {f["id"] for f in figures if f["supplement"] == sup} - abstracts
         counts[prefix + "图"] = len(figs)
         counts[prefix + "图分图"] = sum(e.get("figure") in figs for e in items)
         counts[prefix + "表"] = sum(e["kind"] == "table" and e["supplement"] == sup for e in items)
@@ -163,15 +169,22 @@ def render_html(doc, audit, index, images):
     if doc["methods"]:
         nav.append(("methods", "方法与参数"))
     nav.append(("review", "最终复核"))
+    atlas = Atlas(doc, index, ordered, nav) if panels else None
+    if atlas:
+        tools, rail, dialogs = atlas.controls(deep)
+        css += "\n" + Path(__file__).with_name("navigation.css").read_text(encoding="utf-8")
+        script = runtime()
+    else:
+        tools = ('<div class="toolbar"><div class="bar"><a class="brand" href="#top">'
+                 '<span>SLR</span><b>PAPERREAING PRO</b></a><a class="mobile" href="#index">索引</a></div></div>')
+        rail = sidebar(nav, ordered, selections)
+        script = ""
     out = ['<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width,initial-scale=1">',
-           '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
-           'img-src data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">',
-           f'<title>{h(doc["title"])} · 科学问题精读</title><style>{css}</style></head><body id="top">',
-           '<div class="toolbar"><div class="bar"><a class="brand" href="#top">'
-           '<span>SLRCC</span><b>文献精读</b></a><a class="mobile" href="#index">索引</a></div></div>',
-           '<div class="shell">', sidebar(nav, ordered, selections),
-           '<main><header><div class="mast"><span>Paper Reader v2</span>',
+           f'<meta http-equiv="Content-Security-Policy" content="{policy(script)}">',
+           f'<title>{h(doc["title"])} · SLR-PAPERREAING-PRO</title><style>{css}</style></head><body id="top">',
+           tools, '<div class="shell">', rail,
+           '<main><header><div class="mast"><span>SLR-PAPERREAING-PRO</span>',
            f'<span class="mode {"alert" if doc["mode"] != "full" else ""}">{MODES[doc["mode"]]}</span></div>',
            f'<p class="paper">{h(doc["title"])}</p><p class="meta">{h(doc["citation"])}</p>',
            f'<div class="hero"><div class="kicker">作者要解决的科学问题 · {ORIGINS[first["origin"]]}</div>',
@@ -186,6 +199,7 @@ def render_html(doc, audit, index, images):
         add('<p class="meta">第 3 版历史清单，未核对新版的十一项解读、分图九问与段内引用顺序。</p>')
     add('<div class="shortcuts"><a href="#evidence">按行文读图与证据 ↓</a>')
     if panels:
+        add('<a class="openjump browse-link" href="#index">按图号查找</a>')
         add(go(panels[0], "从第一张子图开始"))
     if selections:
         add(f'<a href="#selection-{next(iter(selections))}">追溯候选选择</a>')
@@ -267,9 +281,13 @@ def render_html(doc, audit, index, images):
     def whole_figure(fig, group):
         k = fig["id"]
         add(f'<article class="whole" id="item-{k}" data-figure="{k}"><h3>{h(fig["label"])}</h3>')
+        add(atlas.route(k))
         add('<figure class="visual">')
         if k in images:
-            add(zoom(f'<img src="{images[k]}" alt="{h(fig["alt"])}">'))
+            add(f'<div class="image-wrap" data-whole-map="{k}">')
+            add(zoom(f'<img src="{images[k]}" {dimensions([0,0,*fig["size"]])} alt="{h(fig["alt"])}">'))
+            add(atlas.hotspots(k))
+            add('</div>')
         else:
             add(f'<p class="missing">缺图说明　{h(fig["missing"])}</p>')
         add(f'<figcaption>{h(fig["alt"])}</figcaption>' + ref(fig["at"]))
@@ -284,15 +302,16 @@ def render_html(doc, audit, index, images):
         else:
             add('<figure class="cut">')
             add(zoom(f'<img data-panel-image="{k}" src="{images[k]}" '
-                     f'alt="{h(panel_title(e))} · {h(e["readout"])}">'))
+                     f'{dimensions(crop["box"])} alt="{h(panel_title(e))} · {h(e["readout"])}">'))
             add(f'<figcaption>原图局部 · {h(panel_title(e))}</figcaption></figure>')
             for code in crop.get("shared", []):
                 asset = e["figure"] + "__" + code
                 txt = index["figures"][e["figure"]]["shared"][code]["label"]
                 add('<figure class="cut shared">')
-                add(zoom(f'<img data-shared="{asset}" src="{images[asset]}" alt="{h(txt)}">'))
+                rect = index["figures"][e["figure"]]["shared"][code]["box"]
+                add(zoom(f'<img data-shared="{asset}" src="{images[asset]}" {dimensions(rect)} alt="{h(txt)}">'))
                 add(f'<figcaption>共用图例　{h(txt)}</figcaption></figure>')
-        add(f'<div class="ref">{go(e["figure"], "对照整图")}　<a href="#index">图号索引 ↑</a></div></div>')
+        add(f'<div class="ref">{go(e["figure"], "对照整图")}　<a class="openjump" href="#index">切换图表</a></div></div>')
 
     def evidence(e):
         k = e["id"]
@@ -302,7 +321,7 @@ def render_html(doc, audit, index, images):
         if is_panel:
             category = "补图" if index["figures"][e["figure"]]["supplement"] else "主图"
             add(f'<div class="panel-head"><h3>{category} · {h(panel_title(e))}</h3>'
-                f'<span>{positions[k]:02} / {len(panels):02}</span></div>')
+                f'{atlas.jumpbar(k)}<span>{positions[k]:02} / {len(panels):02}</span></div>' )
             if deep:
                 add(f'<p class="panel-question">{h(e["purpose"])}</p>')
             add(ref(e["at"]))
@@ -420,7 +439,12 @@ def render_html(doc, audit, index, images):
     add(dl([(name, doc["review"][key]) for key, name in REVIEW.items() if not deep or key != "innovation"]))
     add('</div></section><footer>')
     add(f'<div class="mast"><span>独立复读　{h(audit["reread"])}</span><a href="#top">回到主问 ↑</a></div>')
-    add('</footer></main></div></body></html>')
+    add('</footer></main></div>')
+    if atlas:
+        add(atlas.encode())
+        add(dialogs)
+        add(f'<script>{script}</script>')
+    add('</body></html>')
     return "\n".join(out) + "\n"
 
 
@@ -506,7 +530,7 @@ def render_ledger(doc, audit):
     out += ["## 按证据回查问题", "",
             table(["编号", "定位", "类型", "问题与作用", "分析单位", "结果与限制", "方法"],
                   ((e["id"], e["at"], KINDS[e["kind"]],
-                    "。".join(a["question"] + " " + RELATIONS[a["relation"]] + " · " + a["why"]
+                    "　".join(a["question"] + " " + RELATIONS[a["relation"]] + " · " + a["why"]
                              for a in e["links"]), e["unit"], e["finding"] + " " + e["limit"],
                     "、".join(e["methods"]) or e.get("no_method", "")) for e in ordered)),
             table(["编号", "专业", "本文中的解释"],

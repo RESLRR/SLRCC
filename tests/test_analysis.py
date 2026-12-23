@@ -6,7 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "examples" / "mixed"
-sys.path.insert(0, str(ROOT / "paper-reader" / "scripts"))
+sys.path.insert(0, str(ROOT / "slr-paperreaing-pro" / "scripts"))
 
 from validation import Invalid, read_json, validate  # noqa: E402
 

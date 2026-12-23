@@ -1,9 +1,9 @@
 ---
-name: paper-reader
-description: "用于论文精读、文献汇报、逐子图讲解、双语对照与独立评议。从原文凝练科学问题，按作者行文解读每张主图和补图，追溯候选靶点的取舍，逐环核查机制证据。可生成直接展示原图切片的离线 HTML。适用于临床、基础研究、生信、混合研究、方法、综述与理论等。Use for critical paper reading, candidate selection, causal evidence review and panel-by-panel interpretation of papers and supplements from PDFs, DOIs or excerpts."
+name: slr-paperreaing-pro
+description: "用于论文精读、文献汇报、逐子图讲解、双语对照与独立评议。从原文凝练科学问题，按作者行文解读每张主图和补图，追溯候选靶点的取舍，逐环核查机制证据。可生成带整图与子图双向导航、图号速查、缩放和三档阅读的离线 HTML。适用于临床、基础研究、生信、混合研究、方法、综述与理论等。Use for critical paper reading, candidate selection, causal evidence review and panel-by-panel interpretation of papers and supplements from PDFs, DOIs or excerpts."
 ---
 
-# Paper Reader v2 · 以科学问题为主线读论文
+# SLR-PAPERREAING-PRO · 以科学问题为主线读论文
 
 ## 解读前先了解读者
 
@@ -71,7 +71,9 @@ description: "用于论文精读、文献汇报、逐子图讲解、双语对照
 
 按[报告约定](references/report.md)使用海军蓝标题、白底和深色正文，不提供配色切换。深青标明证据支持的判断，赭黄标明推断边界，暗红标明冲突或反证。保留论文原图颜色。每个已复核的子图和必要图例直接展示，可放大并回看整图。密集多列图用 `layout: wide` 通栏展示。
 
-只生成一份精读版 HTML，不设置全篇阅读模式切换。每张子图先提出本图要回答的问题，紧接着呈现原图切片和第 6 至 8 问的解读，即直接观察、证据支持的判断和推断边界。保留必要的共用图例和冲突提示。每张子图仍写全九问，读者可用“展开本图详解”单独查看。打印和 Markdown 保留完整九问。
+同一份离线 HTML 提供“速览、精读、九问”。默认展示问题、图和第 6 至 8 问。速览显示第 7 问，九问展示全部。保留逐图独立展开、打印及 Markdown 完整九问。图形摘要与表格单独登记，只有文字时不添加虚构的图号。
+
+导航从清单生成。每个子图链接自己的整图，按字母切换与按正文首次提及切换分开处理。根据原图注明示的关联填写补图的 `related_main` 并在复读时核对，不能按数字猜测。已复核的裁框同时用于整图点选与高亮。必要时在 `navigation_regions` 中标记独立图例里的附属区块。详见[数据字段](references/record.md)。
 
 ## 交付与复查
 
@@ -87,4 +89,4 @@ python scripts/reader.py build reading.json audit.json --out deliverable
 python scripts/reader.py verify reading.json audit.json --out deliverable
 ```
 
-只交付自包含的 `report.html` 和 `ledger.md`。桌面、窄屏、打印分别检查整图、每个裁片与解读的顺序、图表可读性、数字和译文。脚本核对结构、覆盖和文件一致性，不能验证作者的真实意图或图像含义。最终要能指着原文回答：**为什么这样凝练？哪一条结果最能改变答案？还不能推到哪一步？**
+只交付自包含的 `report.html` 和 `ledger.md`。分别检查宽屏、窄屏和打印布局，核对图文顺序、可读性、数字和译文。实际从子图回到整图，点选另一子图，测试返回位置、主补图跳转、阅读深度、放大和字号调整。脚本核对结构、覆盖和文件一致性，不能验证作者的真实意图或图像含义。最终要能指着原文回答：**为什么这样凝练？哪一条结果最能改变答案？还不能推到哪一步？**

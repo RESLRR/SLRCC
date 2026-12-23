@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'sha256-{{SCRIPT_HASH}}' 'sha256-{{NAV_HASH}}'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="description" content="SLR-PAPERREAING-PRO 是一款兼容 Agent Skills 格式的论文精读技能。按作者行文逐图精读，点选原图回查证据，导出可离线阅读的双语 HTML 与 Markdown 证据清单。">
+<meta name="theme-color" content="#0b2c24">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{NAME}} · 逐图读懂论文">
+<meta property="og:description" content="按原文顺序解读每张图，用九个问题核对证据。在线试读，复制通用安装指令，或下载完整技能包。">
+<meta property="og:url" content="{{PUBLIC}}">
+<link rel="canonical" href="{{PUBLIC}}">
+<title>{{NAME}} · 逐图读懂论文</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%231d4839'/%3E%3Cpath d='M7 12L19 16V32L7 28ZM21 16L33 12V28L21 32Z' fill='%23ffedbf'/%3E%3Ccircle cx='22' cy='8' r='4' fill='%23e7c881'/%3E%3C/svg%3E">
+<style>{{STYLE}}</style>
+</head>
+<body id="start">
+<svg width="0" height="0" aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="book" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#1d4839"/><path d="M6.8 11.8c4.1.1 8 1.3 12 4v16c-4-2.5-7.8-3.8-12-4zm26.4 0c-4.1.1-8 1.3-12 4v16c4-2.5 7.8-3.8 12-4z" fill="#ffe8b3"/><path d="M19.7 4.5c.2 3.9 1.5 5.1 5.2 5.4-3.8.2-5 1.4-5.2 5.1-.4-3.7-1.5-4.9-5.2-5.1 3.7-.3 4.9-1.5 5.2-5.4z" fill="#ffdc8c"/></symbol>
+<symbol id="up-right" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></symbol>
+<symbol id="command" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="arrow-l" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+<symbol id="window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="branch" viewBox="0 0 24 24"><path d="M6 16V4m0 12C6 9 18 16 18 8"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6m-14-11h6m-3-3v6"/></symbol>
+</defs>
+</svg>
+<a class="skip" href="#main">跳至正文</a>
+<header class="mast">
+ <div class="wrap mast-in">
+  <a href="#start" class="brand" aria-label="{{NAME}} 首页"><svg class="logo"><use href="#book"/></svg><span>SLR<span class="middle">-PAPERREAING</span><b>-PRO</b></span></a>
+  <nav aria-label="产品导航"><a href="#preview">试读</a><a href="#questions">逐图九问</a><a href="#install">安装与下载</a><a href="#faq">常见问题</a></nav>
+  <a href="{{SOURCE}}" class="source link" target="_blank" rel="noreferrer"><svg class="icon"><use href="#branch"/></svg> GitHub <svg class="icon sm"><use href="#up-right"/></svg></a>
+ </div>
+</header>
+<main id="main">
+ <div class="hero-shell">
+  <section class="hero wrap" id="preview" aria-labelledby="head">
+   <div class="hero-text">
+    <div class="eyebrow"><i></i> AGENT SKILLS <span></span> 论文精读</div>
+    <h1 id="head">读懂每张图，<br>看清<em>结论的边界。</em></h1>
+    <p class="lead">把正文、补充材料和图集交给 AI 助手。按论文引图顺序，逐张核对实验设计、实际结果和仍未排除的解释。</p>
+    <div class="actions">
+     <button type="button" class="button solid install-command" data-copy="instruction"><svg class="icon"><use href="#copy-icon"/></svg><span>复制通用安装指令</span></button>
+     <a class="button outline" id="download" href="data:application/zip;base64,{{ZIP}}" download="{{NAME}}.zip"><svg class="icon"><use href="#down"/></svg>下载 ZIP</a>
+    </div>
+    <p class="hint">粘贴到 Agent 对话框，确认后发送。<a href="#install">查看安装说明</a></p>
+    <div class="quickcopy"><button class="mode-shortcut" data-mode="cli"><svg class="icon"><use href="#command"/></svg>命令行安装</button><span class="sep"></span><span>单技能包 · {{SIZE}}</span></div>
+   </div>
+   <div class="showcase">
+    <svg class="foil" viewBox="0 0 940 830" fill="none" aria-hidden="true">
+      <defs><g id="engraving" stroke="currentColor" stroke-width=".85">
+       <path d="M16 822 C-60 504 370 530 496 49"/>
+       <path d="M23 822 C-51 501 376 525 502 45"/>
+       <path d="M30 822 C-42 498 382 520 508 41"/>
+       <path d="M37 822 C-33 495 388 515 514 37"/>
+       <path d="M44 822 C-24 492 394 510 520 33"/>
+       <path d="M51 822 C-15 489 400 505 526 29"/>
+       <path d="M58 822 C-6 486 406 500 532 25"/>
+       <path d="M65 822 C3 483 412 495 538 21"/>
+       <path d="M72 822 C12 480 418 490 544 17"/>
+       <path d="M79 822 C21 477 424 485 550 13"/>
+       <path d="M86 822 C30 474 430 480 556 9"/>
+       <path d="M93 822 C39 471 436 475 562 5"/>
+       <path d="M100 822 C48 468 442 470 568 1"/>
+       <path d="M107 822 C57 465 448 465 574 -3"/>
+       <path d="M114 822 C66 462 454 460 580 -7"/>
+       <path d="M121 822 C75 459 460 455 586 -11"/>
+       <path d="M128 822 C84 456 466 450 592 -15"/>
+       <path d="M135 822 C93 453 472 445 598 -19"/>
+       <path d="M142 822 C102 450 478 440 604 -23"/>
+       <path d="M149 822 C111 447 484 435 610 -27"/>
+       <path d="M156 822 C120 444 490 430 616 -31"/>
+       <path d="M163 822 C129 441 496 425 622 -35"/>
+       <path d="M170 822 C138 438 502 420 628 -39"/>
+       <path d="M177 822 C147 435 508 415 634 -43"/>
+      </g></defs>
+      <use href="#engraving"/><use href="#engraving" transform="translate(940 826) rotate(180)"/>
+     </svg>
+    <article class="reader-preview" aria-label="可交互的虚构论文图表演示">
+     <header class="reader-top">
+      <strong><svg class="icon"><use href="#grid"/></svg> 图表导航</strong>
+      <a class="link demo-link" href="{{PUBLIC}}demo.html#item-F1C" target="_blank" rel="noopener">打开完整示例 <svg class="icon sm"><use href="#up-right"/></svg></a>
+     </header>
+     <div class="reader-main">
+      <div class="demo-line">
+       <div class="fig-buttons" role="group" aria-label="切换示例子图">
+        <button data-example="F1A" aria-pressed="false">1A</button>
+        <button data-example="F1B" aria-pressed="false">1B</button>
+        <button data-example="F1C" aria-pressed="true">1C</button>
+        <button data-example="F1D" aria-pressed="false">1D</button>
+        <button data-example="S1A" aria-pressed="false">S1A</button>
+       </div>
+       <span class="tiny">虚构教学示例</span>
+      </div>
+      <h2 id="sample-title" aria-live="polite">{{INFO}}</h2>
+      <button class="figure" id="enlarge" aria-label="放大这张示例子图">
+       <img id="demo-figure" src="{{FIGURE}}" alt="图 1C · I 型相关核转录读数的均值差与置信区间">
+       <span class="zoom"><svg class="icon"><use href="#zoom"/></svg></span>
+      </button>
+      <div class="gloss"><span><b></b> 慢组减快组的估计值与 95% 区间</span><span><i></i> 零线</span></div>
+      <div class="insight"><div><span class="key">07</span><b>证据支持</b></div><p id="sample-claim">{{Q7}}</p></div>
+      <div class="insight limit"><div><span class="key">08</span><b>推断边界</b></div><p id="sample-limit">{{Q8}}</p></div>
+     </div>
+     <footer class="reader-footer"><a class="link" href="#questions" id="see-nine">读这张图的完整九问 <svg class="icon sm"><use href="#forward"/></svg></a>
+     <div class="arrows"><button id="previous" aria-label="上一个示例"><svg class="icon"><use href="#arrow-l"/></svg></button><button id="next" aria-label="下一个示例"><svg class="icon flip"><use href="#arrow-l"/></svg></button></div></footer>
+    </article>
+   </div>
+  </section>
+ </div>
+ <nav class="features wrap" aria-label="阅读流程">
+  <a href="#questions"><span class="number">01</span><div><strong>先问作者想解决什么</strong><p>从引言提炼科学问题，再回到结果找答案。</p></div></a>
+  <a href="#preview"><span class="number">02</span><div><strong>子图与整图来回看</strong><p>按图号直达，用原图核对坐标、图例与读数。</p></div></a>
+  <a href="#outputs"><span class="number">03</span><div><strong>把证据带到组会</strong><p>用双语报告讲解，用 Markdown 清单回查。</p></div></a>
+ </nav>
+ <section id="questions" class="question-section">
+  <div class="wrap">
+   <div class="section-top"><div><div class="eyebrow"><i></i> 逐图九问</div>
+   <h2>一张图，怎样讲清楚？</h2></div>
+   <div class="choice"><label for="example-select">示例子图</label><select id="example-select"><option value="F1A">图 1A</option><option value="F1B">图 1B</option><option value="F1C" selected>图 1C</option><option value="F1D">图 1D</option><option value="S1A">补图 S1A</option></select></div></div>
+   <div class="q-layout">
+    <div class="q-menu" role="group" aria-label="切换九问">
+     <button data-q="0"><span>01</span>为什么做？</button>
+     <button data-q="1"><span>02</span>上一步还缺什么？</button>
+     <button data-q="2"><span>03</span>方法与原理是什么？</button>
+     <button data-q="3"><span>04</span>如何分组和对照？</button>
+     <button data-q="4"><span>05</span>怎样读图和指标？</button>
+     <button data-q="5" aria-pressed="true"><span>06</span>实际看到了什么？</button>
+     <button data-q="6"><span>07</span>证据支持什么结论？</button>
+     <button data-q="7"><span>08</span>证据充分吗？</button>
+     <button data-q="8"><span>09</span>为何接着做下一步？</button>
+    </div>
+    <div class="q-detail" aria-live="polite">
+     <div class="q-meta"><span id="q-caption">图 1C</span><span>肌肉信号与力量恢复 · 虚构示例</span></div>
+     <div class="q-figure"><img id="q-figure" src="{{FIGURE}}" alt="图 1C 的原始读数"></div>
+     <div class="q-response"><h3 id="q-title">06　实际看到了什么？</h3><p id="response">图中文字标注为 −0.30，但圆点落在 −0.3 刻度左侧。读者需要回查原始数值。</p></div>
+     <div class="q-actions"><button id="last-q" class="link"><svg class="icon sm"><use href="#arrow-l"/></svg> 上一问</button><span id="q-step">06 / 09</span><button id="next-q" class="link">下一问 <svg class="icon sm flip"><use href="#arrow-l"/></svg></button></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section id="outputs" class="output">
+  <div class="wrap output-inner">
+   <div class="output-copy"><div class="eyebrow"><i></i> 阅读与复核</div><h2>同一篇论文，<br>两份可回查的结果。</h2>
+   <p>先看整体论证，再逐图追问。作者的解释、读者的判断和原文中的矛盾分别呈现。</p>
+   <div class="keys"><span><kbd>/</kbd> 找图</span><span><kbd>W</kbd> 回整图</span><span><kbd>←</kbd> <kbd>→</kbd> 切换子图</span></div></div>
+   <div class="formats">
+    <a class="format demo-link" href="{{PUBLIC}}demo.html#item-F1C" target="_blank" rel="noopener">
+     <span class="file"><svg class="icon"><use href="#window"/></svg></span><span><b>离线双语报告</b><small>report.html</small><p>从速览切到精读或九问，放大原图、核对标尺，按主图和补图往返。</p></span><svg class="icon"><use href="#up-right"/></svg>
+    </a>
+    <a class="format" href="data:text/markdown;charset=utf-8;base64,{{LEDGER}}" download="SLR-demo-ledger.md">
+     <span class="file"><svg class="icon"><use href="#list"/></svg></span><span><b>证据清单</b><small>ledger.md</small><p>保留完整九问、论文定位、候选去向、机制评议与方法参数，便于检索、引用和记录。</p></span><svg class="icon"><use href="#down"/></svg>
+    </a>
+   </div>
+  </div>
+ </section>
+ <section id="install" class="wrap installation">
+  <div class="install-pitch">
+   <div class="eyebrow"><i></i> 安装与下载</div><h2>在你的 Agent 里<br>开始精读</h2>
+   <p>选择一种方式即可。支持 Agent Skills 的客户端可以加载完整技能目录。安装前也可以先试读。</p>
+   <div class="install-links"><a class="link" href="{{SOURCE}}" target="_blank" rel="noreferrer">查看源码 <svg class="icon sm"><use href="#up-right"/></svg></a>
+   <a class="link demo-link" href="{{PUBLIC}}demo.html#item-F1C" target="_blank" rel="noopener">在线试读 <svg class="icon sm"><use href="#up-right"/></svg></a></div>
+  </div>
+  <div class="install-guide">
+    <div class="modes" role="group" aria-label="选择安装方式">
+     <button data-install="copy" aria-pressed="true" aria-controls="copy">通用指令</button>
+     <button data-install="cli" aria-pressed="false" aria-controls="cli">命令行</button>
+     <button data-install="manual" aria-pressed="false" aria-controls="manual">手动导入</button>
+    </div>
+    <div class="method" id="copy">
+     <h3>把这段话发给你的 AI 助手</h3>
+     <p>适合能访问 GitHub 并管理项目文件的 Agent。安装前请核对来源和目标目录。</p>
+     <div class="copy-box"><p id="instruction">{{COMMAND}}</p><button class="copy install-command" data-copy="instruction"><svg class="icon"><use href="#copy-icon"/></svg><span>复制通用安装指令</span></button></div>
+     <p class="minor">使用 Codex 桌面版时，也可<a class="link launch" href="{{DEEPLINK}}">打开预填对话 <svg class="icon sm"><use href="#up-right"/></svg></a>，核对后发送。</p>
+     <div class="launch-note" role="status" hidden>如果应用没有打开，请复制上面的通用指令，粘贴到新对话中。</div>
+    </div>
+    <div class="method" id="cli">
+     <h3>在项目目录运行 Skills CLI</h3>
+     <p>请先准备 Node.js 22.20 或更高版本和 Git。运行命令后，按提示选择目标 Agent 与安装范围。<a class="link" href="https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-add" target="_blank" rel="noreferrer">查看 CLI 文档 ↗</a></p>
+     <div class="copy-box"><code id="cli-command">{{CLI}}</code><button class="copy" data-copy="cli-command"><svg class="icon"><use href="#command"/></svg>复制命令</button></div>
+     <p class="minor">想先检查来源，可在命令末尾加上 <code> --list</code>，只列出可用技能。</p>
+    </div>
+    <div class="method" id="manual">
+     <h3>下载并导入完整的技能目录</h3>
+     <ol><li><a class="download-copy link" href="{{PUBLIC}}{{NAME}}.zip" download="{{NAME}}.zip">下载 {{NAME}}.zip</a>。若工具支持 ZIP 导入，请在技能管理页选择这个文件。</li>
+      <li>需要目录时，解压后把整个 <code>{{SLUG}}</code> 文件夹放进该 Agent 指定的技能目录。已有同名版本请先备份。</li>
+      <li>确认文件夹里有 <code>SKILL.md</code>、<code>scripts/</code> 和 <code>references/</code>。刷新技能列表或新建会话，按客户端提供的方式调用。</li></ol>
+     <details class="hash-check"><summary>核对 ZIP 的 SHA-256</summary><code>{{ZIP_HASH}}</code></details>
+    </div>
+    <div class="prompt"><div class="prompt-title">安装后，试试这一句<button class="copy" data-copy="example" aria-label="复制示例指令"><svg class="icon"><use href="#copy-icon"/></svg>复制</button></div>
+     <p id="example">请用 {{SLUG}} 按通用视角精读我上传的正文和补充材料，按行文顺序讲解每张图，生成带图表导航的双语报告和证据清单。</p></div>
+  </div>
+ </section>
+ <section id="faq" class="faq wrap">
+  <div><div class="eyebrow"><i></i> 使用前了解</div><h2>常见问题</h2></div>
+  <div class="faq-list">
+   <details><summary>我的 Agent 可以使用吗？</summary><p>这是一套按 <a class="link" href="https://agentskills.io/specification" target="_blank" rel="noreferrer">Agent Skills 规范</a> 组织的文件。安装位置和调用方式取决于客户端。只支持对话的工具可参考解压后的 SKILL.md 做精读。要裁图、核对文件并生成离线报告，还需要能读取文件和运行 Python 的环境。</p></details>
+   <details><summary>需要提供哪些材料？</summary><p>正文 PDF、补充材料和作者提供的高清图集最有帮助。只有一段原文也可先问科学问题。缺失图像、图例或正文时，报告会说明能核对到的范围。</p></details>
+   <details><summary>下载后还需要配置环境吗？</summary><p>普通问答可直接使用技能。生成报告需要 Python 3.10 或更高版本，裁图需要 Pillow，渲染 PDF 还需要 Poppler 或 pypdfium2。可在独立环境中安装所需依赖。</p><div class="copy-box"><code id="deps">python -m pip install "Pillow&gt;=10" "pypdfium2&gt;=4"</code><button class="copy" data-copy="deps"><svg class="icon"><use href="#copy-icon"/></svg>复制</button></div></details>
+   <details><summary>能用在什么领域？</summary><p>支持基础研究、临床、生信、混合研究及方法论文等。你可以先说明研究方向，也可以选择通用视角。有分图时可按图表编号搜索和调整版式。只有表格或文字时，报告按行文顺序提供静态索引。</p></details>
+   <details><summary>能脱网查看报告吗？</summary><p>生成的 HTML 已内嵌图像和导航，下载后可以离线打开。使用在线模型、从 GitHub 安装或打开外部文献时可能需要联网。此介绍页不接收论文上传。</p></details>
+   <details><summary>脚本通过检查，是否表示结论一定正确？</summary><p>脚本核对清单、引图顺序、裁切坐标与文件一致性。研究设计、图像含义和因果推断仍需依据原文复查。页面的教学样例完全虚构，刻意保留了点位与数字标签的差异。</p></details>
+  </div>
+ </section>
+</main>
+<footer class="foot"><div class="wrap"><a class="brand" href="#start"><svg class="logo"><use href="#book"/></svg>{{NAME}}</a><div class="foot-links"><a href="https://agentskills.io/specification" target="_blank" rel="noreferrer">Agent Skills ↗</a><a href="{{SOURCE}}" target="_blank" rel="noreferrer">GitHub ↗</a><a href="#start">回到顶部 ↑</a></div></div></footer>
+<div class="message" id="status" role="status" aria-live="polite" hidden></div>
+<dialog id="image-dialog" aria-label="查看原始示例图片"><div class="image-top"><span id="image-title">图 1C</span><button id="close-image" aria-label="关闭放大图片">×</button></div><img id="image-large" alt="放大的示例子图"><div class="image-bottom">虚构教学示例 · 原图标注与点位存在差异，供核对练习</div></dialog>
+<dialog id="manual-copy" aria-label="手动复制"><div class="image-top">请复制以下内容<button id="close-copy" aria-label="关闭复制对话框">×</button></div><textarea id="manual-text" readonly></textarea></dialog>
+<div id="source-lessons" hidden>{{LESSONS}}</div><div id="source-demo" hidden>{{DEMO}}</div>
+<script>{{SCRIPT}}</script>
+</body>
+</html>

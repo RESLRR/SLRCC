@@ -9,20 +9,49 @@ import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
 
+from navigation import policy, runtime
 from panels import reviewed_images
 from render import render_html, render_ledger
 from validation import Invalid, read_json, require, validate
 
 
 class Integrity(HTMLParser):
-    def __init__(self):
+    def __init__(self, script=""):
         super().__init__()
         self.anchors = set()
         self.targets = set()
         self.images = 0
+        self.trusted = script
+        self.in_script = False
+        self.embedded = []
+        self.policy_count = 0
+        self.script_count = 0
+
+    def handle_data(self, data):
+        if self.in_script:
+            self.embedded.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            require(self.in_script and "".join(self.embedded) == self.trusted, "导航脚本内容不符")
+            self.in_script = False
+
+    def close(self):
+        super().close()
+        require(not self.in_script and self.policy_count == 1 and self.script_count == int(bool(self.trusted)),
+                "导航脚本或安全策略数量不符")
 
     def handle_starttag(self, tag, attrs):
         props = dict(attrs)
+        require(not any(name.startswith("on") for name,_ in attrs), "不允许内联事件属性")
+        if tag == "meta" and "http-equiv" in props:
+            require(props.get("http-equiv")=="Content-Security-Policy" and
+                    props.get("content")==policy(self.trusted),"报告安全策略不一致")
+            self.policy_count += 1
+        if tag == "script":
+            require(self.trusted and not attrs and self.script_count==0, "只允许内嵌已知的导航脚本")
+            self.in_script = True
+            self.script_count += 1
         if "id" in props:
             key = props["id"]
             require(key not in self.anchors, f"页面标识重复 {key}")
@@ -34,7 +63,7 @@ class Integrity(HTMLParser):
             self.targets.add(props["href"][1:])
         if tag == "label" and "for" in props:
             self.targets.add(props["for"])
-        require(tag not in {"script", "iframe", "link", "object", "embed", "base", "form"}, "含外部或活动内容")
+        require(tag not in {"iframe", "link", "object", "embed", "base", "form", "audio", "video"}, "含外部或活动内容")
 
 
 def prepare(reading: Path, audit: Path):
@@ -43,7 +72,7 @@ def prepare(reading: Path, audit: Path):
     images = reviewed_images(doc, reading.resolve().parent, review=review["crops"])
     html = render_html(doc, review, index, images)
     ledger = render_ledger(doc, review)
-    check = Integrity()
+    check = Integrity(runtime() if doc["figures"] else "")
     check.feed(html)
     check.close()
     expected = {"item-" + key for section in index.values() for key in section}
@@ -79,7 +108,7 @@ def publish(out, files):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="精读报告与证据清单 · Python 3.10+")
+    parser = argparse.ArgumentParser(description="SLR-PAPERREAING-PRO · 精读报告与证据清单 · Python 3.10+")
     sub = parser.add_subparsers(dest="action", required=True)
     for command, help_text in (("check", "核对问题、证据和独立复读清单"),
                                ("build", "向新目录写入 HTML 与 Markdown"),

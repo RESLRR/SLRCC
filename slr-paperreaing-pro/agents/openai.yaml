@@ -1,0 +1,4 @@
+interface:
+  display_name: "SLR-PAPERREAING-PRO"
+  short_description: "从科学问题出发逐图精读，生成带图表导航、双语对照与独立评议的离线报告"
+  default_prompt: "用 $slr-paperreaing-pro 按通用视角精读这篇论文和补充材料，逐张主图和补图讲解九问、核对结论边界，生成带图表导航的离线 HTML 与 Markdown 清单。"
