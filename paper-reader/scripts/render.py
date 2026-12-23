@@ -97,20 +97,6 @@ def panel_layout(e):
     return "split"
 
 
-def toolbar(with_steps):
-    controls = ""
-    if with_steps:
-        buttons = "".join(
-            f'<label><input type="radio" name="depth" id="depth-{key}"'
-            f'{" checked" if key == "standard" else ""}><span>{label}</span></label>'
-            for key, label in (("quick", "速览"), ("standard", "精读"), ("full", "九问"))
-        )
-        controls = f'<div class="seg" role="group" aria-label="子图解读深度">{buttons}</div>'
-    return ('<div class="toolbar"><div class="bar"><a class="brand" href="#top">'
-            '<span>SLRCC</span><b>文献精读</b></a>' + controls
-            + '<a class="mobile" href="#index">索引</a></div></div>')
-
-
 def sidebar(nav, ordered, selections):
     """Use actual first mentions. Supplement panels may occur between main panels."""
     out = ['<aside id="index"><nav class="rail" aria-label="阅读目录"><div class="extra">']
@@ -182,7 +168,9 @@ def render_html(doc, audit, index, images):
            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
            'img-src data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">',
            f'<title>{h(doc["title"])} · 科学问题精读</title><style>{css}</style></head><body id="top">',
-           toolbar(deep and panels), '<div class="shell">', sidebar(nav, ordered, selections),
+           '<div class="toolbar"><div class="bar"><a class="brand" href="#top">'
+           '<span>SLRCC</span><b>文献精读</b></a><a class="mobile" href="#index">索引</a></div></div>',
+           '<div class="shell">', sidebar(nav, ordered, selections),
            '<main><header><div class="mast"><span>Paper Reader v2</span>',
            f'<span class="mode {"alert" if doc["mode"] != "full" else ""}">{MODES[doc["mode"]]}</span></div>',
            f'<p class="paper">{h(doc["title"])}</p><p class="meta">{h(doc["citation"])}</p>',
@@ -324,8 +312,8 @@ def render_html(doc, audit, index, images):
         else:
             add(f'<div class="kicker">{KINDS[e["kind"]]} · {h(e["label"])}</div>' + ref(e["at"]))
         if deep and is_panel:
-            add(f'<input type="checkbox" class="local" id="expand-{k}" aria-label="{k} 展开完整九问">'
-                f'<label class="more" for="expand-{k}"><span>＋ 展开完整九问</span><em>− 收起详解</em></label>')
+            add(f'<input type="checkbox" class="local" id="expand-{k}" aria-label="{k} 本图详解">'
+                f'<label class="more" for="expand-{k}"><span>＋ 展开本图详解</span><em>− 收起本图详解</em></label>')
             add('<ol class="steps">')
             for i, (title, value) in enumerate(panel_rows(e, index["methods"]), 1):
                 label = {6: "直接观察", 7: "证据支持的判断", 8: "推断边界"}.get(i, title)

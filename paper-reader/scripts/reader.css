@@ -24,7 +24,7 @@ article{border-top:1px solid var(--line);padding:21px 0}
 p+p,.row+.row,blockquote+p,blockquote+div{margin-top:.55rem}
 a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.23em}
 a:hover{text-decoration-thickness:2px}
-a:focus-visible,summary:focus-visible,.seg input:focus-visible+span,.local:focus-visible+.more{outline:3px solid var(--accent);outline-offset:3px}
+a:focus-visible,summary:focus-visible,.local:focus-visible+.more{outline:3px solid var(--accent);outline-offset:3px}
 main :target{outline:2px solid var(--accent);outline-offset:5px}
 small,.meta,.ref,.jump,figcaption,footer{font-size:14px;color:var(--sub)}
 .ref{margin:5px 0}
@@ -32,20 +32,17 @@ small,.meta,.ref,.jump,figcaption,footer{font-size:14px;color:var(--sub)}
 .mode.alert,.accent,.claim[data-status="partial"] strong,.claim[data-status="unresolved"] strong{color:var(--amber)}
 .num,.angle h3 span{font:600 14px ui-monospace,monospace;color:var(--accent);margin-right:14px}
 
-/* Keep the reader controls and index separate from the paper. */
+/* Keep navigation separate from the paper. */
 .toolbar{position:sticky;top:0;background:var(--paper);border-top:4px solid var(--navy);border-bottom:1px solid var(--line);z-index:10}
 .bar,.shell{width:min(1496px,94%);margin:auto}
-.bar,.brand,.seg,.mast,.panel-head,.shortcuts{display:flex;align-items:center}
+.bar,.brand,.mast,.panel-head,.shortcuts{display:flex;align-items:center}
 .bar,.mast,.panel-head{justify-content:space-between}
 .bar{height:64px;gap:10px}
 .brand{color:var(--navy);gap:15px;font-size:15px;letter-spacing:.1em;text-decoration:none}
 .brand span{font:700 23px Georgia;letter-spacing:.04em}
 .brand b{border-left:1px solid var(--line);padding-left:15px;line-height:1.25}
-.seg{border:1px solid var(--line);border-radius:6px;background:var(--wash);padding:3px;gap:2px}
-.seg label{cursor:pointer;font-size:14px;font-weight:600;text-align:center;color:var(--sub)}
-.seg span{display:block;min-width:56px;padding:4px 10px;border-radius:4px}
-.seg input:checked+span,.ngrid a:hover,.ngrid a:focus{background:var(--navy);color:white}
-input{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+.ngrid a:hover,.ngrid a:focus{background:var(--navy);color:white}
+.local{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
 .mobile{display:none}
 .shell{display:grid;grid-template-columns:193px minmax(0,1fr);gap:clamp(26px,3.7vw,62px)}
 aside{border-right:1px solid var(--line);padding-right:22px}
@@ -81,7 +78,7 @@ blockquote{font:17px/1.68 var(--serif)}
 .map li+li{margin-top:8px}
 .decision h3{margin-top:16px}
 
-/* Images live inside the always-visible summary, outside any depth switch. */
+/* Images stay visible when the explanation is collapsed. */
 .visual{max-width:970px;margin:auto}
 .visual figcaption,.cut figcaption,.jump{margin-top:6px}
 .zoom{border:1px solid var(--line);border-radius:5px;padding:10px;background:white}
@@ -128,21 +125,19 @@ footer{margin-top:30px;padding:0 0 50px;border-top:1px solid var(--line)}
 footer .mast{color:var(--sub);font-weight:400;letter-spacing:0}
 
 /* Start with complete text. Older renderers and print always get all nine items. */
-.seg,.local,.more{display:none}
+.local,.more{display:none}
 @media screen{
   .zoom[open]{max-height:72vh;overflow:auto;overscroll-behavior:contain}
   .zoom[open] summary{width:max-content;cursor:zoom-out}
   .zoom[open] summary img{max-width:none;max-height:none;width:auto}
-  @supports selector(body:has(input:checked)){
-    .seg{display:flex}
-    body:not(:has(#depth-full:checked)) .panel:has(.local:not(:checked)) .panel-question{display:block}
-    body:not(:has(#depth-full:checked)) .panel:has(.local:not(:checked)) .panel-head h3{font-size:14px;color:var(--accent)}
-    body:not(:has(#depth-full:checked)) .local,body:not(:has(#depth-full:checked)) .more{display:block}
-    body:not(:has(#depth-full:checked)) .local:not(:checked)~.steps li:not(.q6,.q7,.q8),
-    body:not(:has(#depth-full:checked)) .local:not(:checked)~.steps strong span,
-    body:not(:has(#depth-full:checked)) .local:not(:checked)~.context,
-    body:has(#depth-quick:checked) .local:not(:checked)~.steps li:not(.q7){display:none}
-    body:has(#depth-standard:checked) [data-layout="wide"] .local:not(:checked)~.steps{
+  @supports selector(.panel:has(.local:checked)){
+    .panel:has(.local:not(:checked)) .panel-question{display:block}
+    .panel:has(.local:not(:checked)) .panel-head h3{font-size:14px;color:var(--accent)}
+    .local,.more{display:block}
+    .local:not(:checked)~.steps li:not(.q6,.q7,.q8),
+    .local:not(:checked)~.steps strong span,
+    .local:not(:checked)~.context{display:none}
+    [data-layout="wide"] .local:not(:checked)~.steps{
       display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
     .steps .q6{grid-column:1/-1}
   }
@@ -166,20 +161,18 @@ footer .mast{color:var(--sub);font-weight:400;letter-spacing:0}
   .plate{position:static}
   .zoom img,.visual img,[data-layout="wide"] .cut img{max-height:none}
   .bar,.shell{width:min(92%,720px)}
-  .brand b{display:none}
 }
 @media screen and (max-width:610px){
   .bar{height:58px}
   .brand span{font-size:17px}
-  .seg label,.mobile{font-size:12px}
-  .seg span{min-width:0;padding:4px 7px}
+  .brand b{font-size:13px}
   .row{display:block}
   .zoom{padding:6px}
   .lead{font-size:16px}
   h1{font-size:25px}
   .trace{padding:14px}
   .compare{grid-template-columns:1fr}
-  body:has(#depth-standard:checked) [data-layout="wide"] .local:not(:checked)~.steps{display:block}
+  [data-layout="wide"] .local:not(:checked)~.steps{display:block}
 }
 @page{size:A4;margin:15mm 16mm}
 @media print{

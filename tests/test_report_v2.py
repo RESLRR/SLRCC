@@ -28,7 +28,6 @@ class ReportV2Tests(unittest.TestCase):
         css = html.split("<style>", 1)[1].split("</style>", 1)[0]
         for key, value in expected.items():
             self.assertEqual(re.findall(rf"--{key}\s*:\s*([^;}}]+)", css), [value])
-        self.assertEqual(set(re.findall(r'<input [^>]*name="([^"]+)"', html)), {"depth"})
 
     def test_panel_preserves_conflict_outside_collapsed_steps(self):
         doc, audit = (read_json(MIXED / name) for name in ("reading.json", "audit.json"))
@@ -44,8 +43,7 @@ class ReportV2Tests(unittest.TestCase):
         files = prepare(SELECTION / "reading.json", SELECTION / "audit.json")
         html, ledger = files["report.html"], files["ledger.md"]
         doc = read_json(SELECTION / "reading.json")
-        self.assertNotIn('name="depth"', html)
-        self.assertNotIn('class="local"', html)
+        self.assertNotIn("<input ", html)
         self.assertNotIn('data-panel-image=', html)
         self.assertIn('href="#selection-T1"', html)
         source = article(html, "item-T1")
@@ -79,19 +77,22 @@ class ReportV2Tests(unittest.TestCase):
             self.assertEqual(body.count("&lt;em&gt;例&lt;/em&gt;"), 3)
         self.assertIn(r"\| A &amp; B", ledger)
 
-    def test_default_depth_and_single_copy_of_each_panel(self):
+    def test_single_reading_view_with_independent_panel_expansion(self):
         files = prepare(MIXED / "reading.json", MIXED / "audit.json")
         html, ledger = files["report.html"], files["ledger.md"]
-        self.assertEqual(re.findall(r'name="depth" id="depth-(\w+)"( checked)?', html),
-                         [("quick", ""), ("standard", " checked"), ("full", "")])
-        self.assertIn("li:not(.q6,.q7,.q8)", html)
-        self.assertIn("li:not(.q7)", html)
-        self.assertNotIn("#depth-", html.split("@media print", 1)[1].split("</style>", 1)[0])
+        for removed in ('type="radio"', 'name="depth"', 'id="depth-', "#depth-", "速览"):
+            self.assertNotIn(removed, html)
+        css = html.split("<style>", 1)[1].split("</style>", 1)[0]
+        screen, printing = css.split("@media print", 1)
+        self.assertIn(".local:not(:checked)~.steps li:not(.q6,.q7,.q8)", screen)
+        self.assertNotIn(".local:not(:checked)", printing)
+        self.assertNotRegex(html, r"<input [^>]*\bchecked\b")
         for key in ("F1A", "F1B", "F1C", "F1D", "S1A"):
             panel = article(html, "item-" + key)
             self.assertEqual(html.count(f'data-panel-image="{key}"'), 1)
             self.assertRegex(panel, f'<summary[^>]*><img data-panel-image="{key}"')
             self.assertLess(panel.index("data-panel-image="), panel.index(f'id="expand-{key}"'))
+            self.assertEqual(panel.count('<input type="checkbox" class="local"'), 1)
             self.assertIn(f'for="expand-{key}"', panel)
             self.assertEqual(panel.count('<ol class="steps">'), 1)
             self.assertEqual(re.findall(r'<li class="q(\d)" value="\1">', panel), list("123456789"))
