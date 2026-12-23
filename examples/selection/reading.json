@@ -1,0 +1,87 @@
+{
+  "schema_version": 4,
+  "mode": "demo",
+  "paper_id": "DEMO-S-01",
+  "title": "哪种信号与反应较慢有关？",
+  "citation": "虚构教学短文 DEMO-S-01",
+  "reader": {"discipline": "通用视角"},
+  "sources": [{"id": "P", "label": "source.md", "state": "read", "scope": "虚构短文全文，含表 1。"}],
+  "questions": [{
+    "id": "Q1", "role": "main", "origin": "explicit",
+    "ask": "首批读者中均值差最大的信号，换一批人后仍能区分快慢两组吗？",
+    "known": "首批数据可以给三个信号排序。",
+    "gap": "在同一批人中挑出的差异可能偶然偏大。",
+    "distinguish": "检查新读者中的均值差是否同向，并查看个体分布的重叠程度。",
+    "anchors": [{"kind": "aim", "at": "P#Aim", "format": "quote", "text": "Can the signal with the largest mean gap in the first group of readers also distinguish slower from faster readers in a second group?"}],
+    "answerable": "只能检查均值差的方向。",
+    "author": "A 在两批慢组中均较高，可能参与反应延迟。",
+    "verdict": "第二批的均值差仍为正，但无法判断个体区分能力。",
+    "limit": "未报告分布，也没有证据确定时间先后。",
+    "key": ["T1", "E1"]
+  }],
+  "figures": [],
+  "evidence": [
+    {
+      "id": "T1", "kind": "table", "supplement": false, "label": "表 1", "at": "P#Table 1",
+      "purpose": "确定优先追踪的信号。", "comparison": "首批慢组减快组。", "unit": "读者，每组 8 人。",
+      "readout": "每行一种信号，按均值差的绝对值排序，采用任意单位。",
+      "finding": "表列 A +3、B +2、C −1。", "interpretation": "A 的绝对差最大。",
+      "conflict": "表 1 的 A 为 +3，结果第 1 段写 +4。两者均保留，等待原始记录。",
+      "limit": "候选排序一致，差值大小有疑问。", "next": "在第二批读者中只复核 A。",
+      "domains": {"other": "三个信号取自同一批读者，不能合计样本量。"},
+      "methods": ["M1"],
+      "links": [{"question": "Q1", "relation": "limits", "why": "选出 A 所用的样本无法独立确认它的表现。"}]
+    },
+    {
+      "id": "E1", "kind": "result", "label": "第二批复核", "at": "P#Results ¶2",
+      "purpose": "检查 A 的差值方向。", "comparison": "第二批慢组减快组。", "unit": "12 名新读者。",
+      "readout": "A 的均值差，任意单位。", "finding": "第二批为 +1。",
+      "interpretation": "方向与首批一致。", "limit": "没有区间估计或个体分布。",
+      "next": "区分同向关联与因果解释。",
+      "domains": {"other": "两批按各自的中位数分组，快慢分界可能不同。"},
+      "methods": ["M1"],
+      "links": [{"question": "Q1", "relation": "supports", "why": "换一批读者后，慢组均值仍较高。"}]
+    }
+  ],
+  "methods": [{
+    "id": "M1", "name": "分组均值比较", "at": "P#Methods", "purpose": "选出候选并核对方向。",
+    "input": "同一任务的反应时间与信号。", "principle": "各批按时间中位数等分，慢组均值减快组均值。",
+    "unit": "每名读者一次任务。", "output": "信号均值差。",
+    "audit": "没有个体数据，无法重算 A。",
+    "parameters": [{"name": "筛选标准", "statement": "首批绝对差最大。", "methods": "Methods 末句。", "legend": "表 1 列出带符号的差值。", "impact": "负差也有机会入选。"}]
+  }],
+  "bridges": [{"from": "T1", "to": "E1", "overlap": "两批读者独立。", "link": "首批选 A，第二批复核方向。", "limit": "未比较第二批的 B 和 C。"}],
+  "passages": [
+    {"id": "R1", "section": "results", "at": "P#Results ¶1", "original": "A led by absolute gap, with a difference of +4 units (Table 1).", "zh": "A 的差值绝对值最大，差值为 +4 个单位（表 1）。", "comment": "保留正文原值，与表 1 对读。", "evidence": ["T1"]},
+    {"id": "R2", "section": "results", "at": "P#Results ¶2", "original": "In the second group of twelve readers, the mean gap for A was +1 unit.", "zh": "在第二批 12 名读者中，A 的均值差为 +1 个单位。", "comment": "复核对象只有 A。", "evidence": ["E1"]},
+    {"id": "D1", "section": "discussion", "at": "P#Discussion", "original": "A tracked slower responses in both groups and might contribute to the delay.", "zh": "两批读者中，A 均与较慢反应相关，可能参与反应延迟。", "comment": "前半句概括方向，后半句提出假说。", "evidence": ["T1", "E1"]}
+  ],
+  "absent": {"abstract": "短文直接陈述研究目的。", "conclusion": "讨论末句收束全文。"},
+  "review": {
+    "background": "同一批人的最大差异可能在新样本中消失。",
+    "reasoning": "表 1 选出 A，再到第二批读者中核对方向。",
+    "design": "两批读者分别按反应时间等分。",
+    "conclusions": "两次差值均为正，未确立原因。",
+    "innovation": "短文展示独立复核，没有提供首创性依据。",
+    "weaknesses": "首批 A 差值不一致，第二批没有区间估计。",
+    "connections": "群体均值差与个体识别能力要分开判断。",
+    "inspiration": "在新样本中同时核对候选排序和分布重叠。",
+    "perspective": "第二批同向有参考价值，但若个体分布高度重叠，A 的识别价值仍很有限。",
+    "perspective_evidence": ["E1"],
+    "discussion": [{"question": "换一批人后 A 仍排第一吗？", "evidence": ["T1", "E1"], "distinguish": "比较第二批三个信号的绝对均值差。"}],
+    "consistency": "首批 A 的数值有冲突，排序不受影响。",
+    "citations": "短文无外部引文。", "unresolved": "原始差值和作用方向均待核。",
+    "selections": [{
+      "source": "T1", "rationale": "方法指定按绝对均值差选第一名。", "limit": "无法由首批排名断定新样本中仍最优。",
+      "candidates": [
+        {"name": "A", "observation": "表列 +3，正文 +4。", "decision": "两种读法均排第一，入选。", "followup": ["E1"]},
+        {"name": "B", "observation": "表列 +2。", "decision": "排第二，未报告独立复核。", "followup": []},
+        {"name": "C", "observation": "表列 −1。", "decision": "绝对差最小，未入选。", "followup": []}
+      ]
+    }],
+    "mechanisms": [
+      {"claim": "两批慢组的 A 均值都较高", "model": "两批读者", "status": "supported", "evidence": ["T1", "E1"], "limit": "只描述样本均值。"},
+      {"claim": "A 参与反应延迟", "model": "同一任务中的同步记录", "status": "unresolved", "evidence": ["T1", "E1"], "limit": "未确定时间先后，也未排除共同原因。"}
+    ]
+  }
+}

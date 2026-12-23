@@ -4,7 +4,9 @@
 
 ## reading.json
 
-顶层包括 `schema_version: 4`、`mode`、`paper_id`、`title`、`citation`、`reader`、`sources`、`questions`、`figures`、`evidence`、`methods`、`bridges`、`passages`、`absent`、`review`。数组即使为空也保留。模式可用 `full`（所需材料完整）、`partial`（材料或解释受限）、`demo`（纯虚构演示，不得用于真实论文）。
+顶层包括 `schema_version: 4`、`mode`、`paper_id`、`title`、`citation`、`reader`、`sources`、`questions`、`figures`、`evidence`、`methods`、`bridges`、`passages`、`absent`、`review`。顶层数组即使为空也保留。模式可用 `full`（所需材料完整）、`partial`（材料或解释受限）、`demo`（纯虚构演示，不得用于真实论文）。
+
+技能 v2 沿用第 4 版数据格式。已有第 4 版清单仍可使用。下文新增的候选、机制、图文冲突和分图版式字段均可选，第 3 版不支持这些扩展。
 
 ### reader 读者视角
 
@@ -70,6 +72,11 @@
 
 原文未报告、不适用或无法核实时写明具体原因与影响。图序与论证顺序分开记录。`evidence` 中同图的标签按图注盘点，讲解顺序由下文 `passages` 决定。
 
+第 4 版另有两个可选字段。
+
+- 任何证据项均可用 `conflict` 记录已核实的图文冲突。用非空文本并列原图与文字的具体说法、位置和影响。没有冲突时省略，材料缺失或一般推断限制写入 `limit`。
+- 仅 `panel` 可写 `layout`。默认 `auto`，切片宽度至少为高度的两倍时通栏展示。密集显微图等可选 `wide` 指定通栏。此字段不进入复核清单，也不改变裁切签名。
+
 ### methods[] 方法与 bridges[] 证据衔接
 
 每个独立分析记录 `id, name, at, purpose, input, principle, unit, output, audit, parameters`。audit 交代假设、材料一致性、偏倚或复现限制。每个参数分别写 `name, statement, methods, legend, impact`，依次说明名称、原文设定、方法与附录出处、图注或表注出处、影响。参数确实不适用时用空数组和 `no_parameters` 说明。应报未报时明确登记，不得以空表规避。每个方法至少由一项证据引用。
@@ -103,6 +110,53 @@ absent 是对象，为前四类中确实没有单元的每一类给出原因，�
 {"question":"两类纤维的组间差异真的不同吗？","evidence":["F1C","F1D"],"distinguish":"若两类的组间差值之差接近零，且区间足够窄，便不支持明显的类型差异。"}
 ```
 
+### 候选筛选与机制判断（可选）
+
+按[候选选择与机制证据指南](selection-mechanism.md)分别判断是否需要 `review.selections` 和 `review.mechanisms`。两者均为非空数组，缺少相应分析时省略相应键。每条记录的下列字段都必填。证据 ID 均指向 `evidence[].id`，引用数组按讲解顺序排列，数组内不重复。
+
+**`review.selections[]`**　每项记录一次选择，同一来源证据最多一项。
+
+| 字段 | 内容 |
+| --- | --- |
+| source | 起始证据 ID，可以是分图、表或其他证据。勿填文献来源 ID |
+| rationale | 作者给出的选择依据和出处。未报告或材料受限时具体说明 |
+| limit | 这次筛选仍不能区分什么 |
+| candidates | 至少一个候选。每项填名称 `name`、原文观察 `observation`、取舍与去向 `decision`、后续证据 ID 数组 `followup`。同一来源内的名称去除所有空白后不能重复。无后续证据时填 `[]` 并在 `decision` 说明，不能把 `source` 自身列入 `followup` |
+
+**`review.mechanisms[]`**　每项审查一条具体主张。不同模型的同一关系若需分列，将对象写进主张以示区别。
+
+| 字段 | 内容 |
+| --- | --- |
+| claim | 可单独判断的主张，整篇不重复 |
+| model | 适用对象、模型及条件 |
+| status | `supported` 支持、`partial` 部分支持、`unresolved` 尚不能区分、`challenged` 有反证。此处的 `partial` 只描述该条主张 |
+| evidence | 非空证据 ID 数组，包含与判断相关的支持、限制或反证。仅 `unresolved` 可全部引用 `method_only` |
+| limit | 说明判断根据、适用边界和仍然成立的替代解释 |
+
+以下是虚构的 `review` 局部字段。假定图 3A 展示候选，图 3B 只检测定位。
+
+```json
+{
+  "selections": [{
+    "source": "F3A",
+    "rationale": "正文选甲继续定位，未说明舍乙取甲的依据。",
+    "limit": "甲乙均在目标群富集，无法据此比较特异性。",
+    "candidates": [
+      {"name": "甲", "observation": "目标群信号较高。", "decision": "用于定位。", "followup": ["F3B"]},
+      {"name": "乙", "observation": "目标群信号也较高。", "decision": "已读材料未见后续分析。", "followup": []},
+      {"name": "丙", "observation": "另一群也有较高信号。", "decision": "未见作者用丙定位。", "followup": []}
+    ]
+  }],
+  "mechanisms": [{
+    "claim": "甲驱动目标群扩增",
+    "model": "作者研究的组织样本",
+    "status": "unresolved",
+    "evidence": ["F3A", "F3B"],
+    "limit": "表达和定位不能判定甲是驱动因素还是伴随标志。"
+  }]
+}
+```
+
 ## audit.json
 
 从原始材料独立重读后填写。用相同的编号规范独立列项，不得复制 reading.json 后声称复读。复核程序匹配字段内的标识与顺序。两次盘点有差异，回到来源判定。
@@ -121,7 +175,24 @@ absent 是对象，为前四类中确实没有单元的每一类给出原因，�
 | bridges | 由 [from, to] 构成的数组，先按 from 再按 to 升序 |
 | crops | 每个实际切片 ID → {"signature":"预览给出的完整签名","note":"逐张目视复核的具体所见"}，没有切片则填 {} |
 
-复核清单中没有的对象类用空字典或空数组，不要凭空设项目。`check` 会在不一致处指出项目。缺少可信原文、缺截图或不能完成逐图检查时，明确局部范围，切勿虚构复核签名。
+上表中没有的对象类用空字典或空数组，不要凭空设项目。`check` 会在不一致处指出项目。缺少可信原文、缺截图或不能完成逐图检查时，明确局部范围，切勿虚构复核签名。
+
+第 4 版复读时，另从原文独立追踪每项候选的去向，复判各条机制主张并查找图文冲突。下列三个顶层键仅在有对应记录时必填，无对应项时省略。核对程序检查标识和次序，具体理由、观察和限制仍需对照原文。
+
+| 键 | 结构 |
+| --- | --- |
+| selections | `{起始证据ID: {候选名: [后续证据ID, …]}}`，各候选的后续 ID 按顺序列入，没有后续也须保留候选名和空数组 |
+| mechanisms | `[[claim, status, [证据ID, …]], …]`，保留主张次序及各条证据次序 |
+| conflicts | 所有含 `conflict` 的证据 ID，按字符串升序排列 |
+
+上面虚构例子对应的复核片段如下。若另外在图 3B 核实了图文冲突，并在该证据中填写了 `conflict`，还应在复核清单顶层加入 `"conflicts": ["F3B"]`。
+
+```json
+{
+  "selections": {"F3A": {"甲": ["F3B"], "乙": [], "丙": []}},
+  "mechanisms": [["甲驱动目标群扩增", "unresolved", ["F3A", "F3B"]]]
+}
+```
 
 例如，`audit.narrative` 如下时，首次讲解顺序为图 2C、补图 S1A、图 2A。R2 重提 2C，结尾另补读图 2B。
 

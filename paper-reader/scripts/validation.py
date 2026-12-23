@@ -6,6 +6,7 @@ import re
 
 DOMAINS = {"clinical": "临床", "bioinformatics": "生信与计算", "basic": "基础研究", "other": "其他设计"}
 RELATIONS = {"supports": "支持", "challenges": "挑战", "limits": "限定", "inconclusive": "尚不能区分", "context": "背景"}
+MECHANISM_STATUS = {"supported": "支持", "partial": "部分支持", "unresolved": "尚不能区分", "challenged": "有反证"}
 SECTIONS = {"abstract": "摘要", "results": "结果", "discussion": "讨论", "conclusion": "结论", "body": "正文与其他材料"}
 ROLES = {"main": "主问题", "sub": "子问题", "exploratory": "探索性问题"}
 ORIGINS = {"explicit": "作者明示目标", "reconstructed": "根据原文重建", "tentative": "暂定读法"}
@@ -154,7 +155,7 @@ def check_methods(index):
             names.add(p["name"])
 
 
-def check_evidence(index):
+def check_evidence(index, version):
     used_methods, used_domains = set(), set()
     active = {key: set() for key in index["questions"]}
     panels = {k: [] for k in index["figures"]}
@@ -162,6 +163,10 @@ def check_evidence(index):
         fields(e, "label purpose comparison unit readout finding interpretation limit next", k)
         source_at(e, index["sources"], k)
         kind = choice(e.get("kind"), KINDS, k + ".kind")
+        if "layout" in e:
+            require(version == 4, f"{k}.layout 第 3 版不支持分图布局")
+            require(kind == "panel", f"{k}.layout 仅适用于分图")
+            choice(e["layout"], ("auto", "wide"), k + ".layout")
         if kind == "panel":
             f = choice(e.get("figure"), index["figures"], k + ".figure")
             label = e["label"].strip()
@@ -296,6 +301,58 @@ def compare(audit, key, expected):
         raise Invalid(f"独立复核 {key} 不一致，请逐项回查原文")
 
 
+def check_analysis(doc, index, audit):
+    """Cross-check candidate paths, mechanism verdicts and conflicts when present."""
+    review, evidence = doc["review"], index["evidence"]
+    conflicts = sorted(k for k, e in evidence.items() if "conflict" in e)
+    if doc["schema_version"] == 3:
+        require(not conflicts and not {"selections", "mechanisms"}.intersection(review)
+                and not {"selections", "mechanisms", "conflicts"}.intersection(audit),
+                "第 3 版不支持候选筛选、机制审查或图文冲突记录，请按第 4 版复核")
+        return
+
+    for key in conflicts:
+        fields(evidence[key], "conflict", key)
+
+    selections = {}
+    if "selections" in review:
+        for i, entry in enumerate(array(review, "selections", "review", nonempty=True), 1):
+            where = f"review.selections[{i}]"
+            fields(entry, "source rationale limit", where)
+            source = choice(entry["source"], evidence, where + ".source")
+            require(source not in selections, f"{where}.source 重复筛选来源 {source}")
+            candidates, seen = {}, set()
+            for j, candidate in enumerate(array(entry, "candidates", where, nonempty=True), 1):
+                at = f"{where}.candidates[{j}]"
+                fields(candidate, "name observation decision", at)
+                name = candidate["name"].strip()
+                normalized = re.sub(r"\s+", "", name)
+                require(normalized not in seen, f"{at}.name 重复候选 {name}")
+                seen.add(normalized)
+                followup = ids(candidate, "followup", at, evidence)
+                require(source not in followup, f"{at}.followup 不能用筛选来源 {source} 自证")
+                candidates[name] = followup
+            selections[source] = candidates
+
+    mechanisms, claims = [], set()
+    if "mechanisms" in review:
+        for i, entry in enumerate(array(review, "mechanisms", "review", nonempty=True), 1):
+            where = f"review.mechanisms[{i}]"
+            fields(entry, "claim model status limit", where)
+            claim = entry["claim"].strip()
+            require(claim not in claims, f"{where}.claim 重复机制主张 {claim}")
+            claims.add(claim)
+            status = choice(entry["status"], MECHANISM_STATUS, where + ".status")
+            keys = ids(entry, "evidence", where, evidence, required=True)
+            require(status == "unresolved" or any(evidence[k]["kind"] != "method_only" for k in keys),
+                    f"{where}.evidence 只有方法说明时，机制判断只能标为 unresolved")
+            mechanisms.append([claim, status, keys])
+
+    for key, expected in (("selections", selections), ("mechanisms", mechanisms), ("conflicts", conflicts)):
+        if expected or key in audit:
+            compare(audit, key, expected)
+
+
 def audit_inventory(doc, index, audit, panels, sections):
     fields(audit, "paper_id reread", "audit")
     compare(audit, "schema_version", doc["schema_version"])
@@ -334,7 +391,7 @@ def validate(doc, audit):
             require(re.fullmatch(r"https?://[^\s<>\"']+", url), f"{k} 只接受普通网页来源链接")
     check_questions(index, mode)
     check_methods(index)
-    panels, domains = check_evidence(index)
+    panels, domains = check_evidence(index, doc["schema_version"])
     check_bridges(doc, index, domains)
     sections = check_passages(doc, index)
     fields(doc.get("review"), "consistency innovation citations unresolved", "review")
@@ -347,6 +404,7 @@ def validate(doc, audit):
             require(mode == "partial", f"{k} 缺少整图，只能交付 partial")
             fields(f, "missing", k)
     audit_inventory(doc, index, audit, panels, sections)
+    check_analysis(doc, index, audit)
     if doc["schema_version"] == 4:
         check_close_reading(doc, index)
     require(isinstance(audit.get("crops"), dict), "缺少独立分图复核记录")

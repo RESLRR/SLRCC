@@ -1,4 +1,4 @@
 interface:
-  display_name: "Paper Reader · 科学问题精读"
-  short_description: "结合读者学科精读全文，按行文逐一讲透主图与补图，独立评议论证与研究启发"
-  default_prompt: "用 $paper-reader 精读正文和补充材料。先了解我的学科，再从科学问题到独立评议梳理全文，按行文逐个讲解主图和补图的每个子图，解释作者为什么走到下一步。"
+  display_name: "Paper Reader v2 · 科学问题精读"
+  short_description: "逐子图精读正文与补充材料，追溯候选取舍，审查机制证据，生成离线图文报告"
+  default_prompt: "用 $paper-reader 精读正文和补充材料。结合我的学科，从科学问题到独立评议梳理全文，按行文展示和讲解每个子图。若有候选筛选和机制主张，追溯各候选的去向，逐环判断证据。生成方案 A 的离线 HTML 和 Markdown 清单。"

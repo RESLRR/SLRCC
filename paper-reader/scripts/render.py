@@ -4,7 +4,9 @@ from __future__ import annotations
 from html import escape as h
 from pathlib import Path
 
-from validation import ANCHORS, DOMAINS, KINDS, MODES, ORIGINS, RELATIONS, ROLES, SECTIONS, narrative
+from validation import (
+    ANCHORS, DOMAINS, KINDS, MECHANISM_STATUS, MODES, ORIGINS, RELATIONS, ROLES, SECTIONS, narrative,
+)
 
 REVIEW = {"consistency": "原文对照", "innovation": "新增认识", "citations": "关键引文", "unresolved": "仍待回答"}
 STATE = {"read": "已阅读", "partial": "仅部分可得", "missing": "未取得"}
@@ -87,6 +89,67 @@ def count_items(doc):
     return counts
 
 
+def panel_layout(e):
+    """Only change presentation. Crop coordinates and review signatures stay untouched."""
+    box = e["crop"].get("box")
+    if e.get("layout") == "wide" or (box and box[2] - box[0] >= 2 * (box[3] - box[1])):
+        return "wide"
+    return "split"
+
+
+def toolbar(with_steps):
+    controls = ""
+    if with_steps:
+        buttons = "".join(
+            f'<label><input type="radio" name="depth" id="depth-{key}"'
+            f'{" checked" if key == "standard" else ""}><span>{label}</span></label>'
+            for key, label in (("quick", "速览"), ("standard", "精读"), ("full", "九问"))
+        )
+        controls = f'<div class="seg" role="group" aria-label="子图解读深度">{buttons}</div>'
+    return ('<div class="toolbar"><div class="bar"><a class="brand" href="#top">'
+            '<span>SLRCC</span><b>文献精读</b></a>' + controls
+            + '<a class="mobile" href="#index">索引</a></div></div>')
+
+
+def sidebar(nav, ordered, selections):
+    """Use actual first mentions. Supplement panels may occur between main panels."""
+    out = ['<aside id="index"><nav class="rail" aria-label="阅读目录"><div class="extra">']
+    out.extend(f'<a href="#{key}">{label}</a>' for key, label in nav)
+    out.append('</div>')
+    panels = [e for e in ordered if e["kind"] == "panel"]
+    if panels:
+        out.append('<div class="ngroup"><strong>子图索引 · 按行文</strong><div class="ngrid">')
+        out.extend(go(e["id"], e["figure"] + e["label"]) for e in panels)
+        out.append('</div></div>')
+    if selections:
+        out.append('<div class="ngroup"><strong>候选筛选追溯</strong><div class="ngrid">')
+        out.extend(f'<a href="#selection-{k}">{k}</a>' for k in selections)
+        out.append('</div></div>')
+    out.append('<div class="extra"><a href="#top">回到主问 ↑</a></div></nav></aside>')
+    return "".join(out)
+
+
+def selection_html(entry):
+    source = entry["source"]
+    out = [f'<div class="trace" id="selection-{source}"><h4>候选筛选追溯 · {go(source)}</h4>',
+           f'<p><strong>选择依据</strong>　{h(entry["rationale"])}</p><div class="compare">']
+    for c in entry["candidates"]:
+        followup = links(c["followup"]) or "未列后续证据"
+        out.append(f'<div><h5>{h(c["name"])}</h5><p>{h(c["observation"])}</p>'
+                   f'<p>{h(c["decision"])}</p><div class="ref">后续证据　{followup}</div></div>')
+    out.append(f'</div><p class="boundary"><strong>选择的局限</strong>　{h(entry["limit"])}</p></div>')
+    return "".join(out)
+
+
+def mechanism_html(n, entry):
+    status = entry["status"]
+    return (f'<article class="claim" id="claim-{n}" data-status="{status}">'
+            f'<div><h3>{n:02}　{h(entry["claim"])}</h3>'
+            f'<p class="ref">适用范围　{h(entry["model"])}</p>'
+            f'<p class="ref">回看证据　{links(entry["evidence"])}</p></div>'
+            f'<div><strong>{MECHANISM_STATUS[status]}</strong><p>{h(entry["limit"])}</p></div></article>')
+
+
 def render_html(doc, audit, index, images):
     css = Path(__file__).with_name("reader.css").read_text(encoding="utf-8")
     questions = sorted(doc["questions"], key=lambda q: list(ROLES).index(q["role"]))
@@ -95,12 +158,32 @@ def render_html(doc, audit, index, images):
     deep = doc["schema_version"] == 4
     steps = narrative(doc)
     ordered = [items[k] for _, keys in steps for k in keys]
+    panels = [e["id"] for e in ordered if e["kind"] == "panel"]
+    positions = {key: i for i, key in enumerate(panels, 1)}
+    selections = {s["source"]: s for s in doc["review"].get("selections", [])}
+    mechanisms = doc["review"].get("mechanisms", [])
+    related = {}
+    for i, claim in enumerate(mechanisms, 1):
+        for k in claim["evidence"]:
+            related.setdefault(k, []).append(f'<a href="#claim-{i}">机制判断 {i:02}</a>')
+    nav = [("questions", "问题与依据"), ("sources", "材料范围"), ("abstract", "摘要对照"),
+           ("evidence", "按行文精读")]
+    if deep:
+        nav.insert(0, ("overview", "全文精读"))
+    if mechanisms:
+        nav.append(("mechanisms", "机制证据审查"))
+    if doc["bridges"]:
+        nav.append(("bridges", "证据衔接"))
+    if doc["methods"]:
+        nav.append(("methods", "方法与参数"))
+    nav.append(("review", "最终复核"))
     out = ['<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width,initial-scale=1">',
            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
            'img-src data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">',
-           f'<title>{h(doc["title"])} · 科学问题精读</title><style>{css}</style></head><body>',
-           '<header id="top"><div class="mast"><span class="brand">SLRCC / PAPER READER</span>',
+           f'<title>{h(doc["title"])} · 科学问题精读</title><style>{css}</style></head><body id="top">',
+           toolbar(deep and panels), '<div class="shell">', sidebar(nav, ordered, selections),
+           '<main><header><div class="mast"><span>Paper Reader v2</span>',
            f'<span class="mode {"alert" if doc["mode"] != "full" else ""}">{MODES[doc["mode"]]}</span></div>',
            f'<p class="paper">{h(doc["title"])}</p><p class="meta">{h(doc["citation"])}</p>',
            f'<div class="hero"><div class="kicker">作者要解决的科学问题 · {ORIGINS[first["origin"]]}</div>',
@@ -111,15 +194,16 @@ def render_html(doc, audit, index, images):
             add(f'<h3>{go(q["id"], q["ask"])}</h3>')
     add(f'<div class="lead"><strong>证据给出的短答</strong>　{h(first["verdict"])}'
         f'<br><span class="accent">边界</span>　{h(first["limit"])}</div></div>')
-    nav = [("questions", "问题与依据"), ("sources", "材料范围"), ("abstract", "摘要对照"),
-           ("evidence", "按行文精读"), ("bridges", "证据衔接"), ("methods", "方法与参数"),
-           ("review", "最终复核")]
-    if deep:
-        nav.insert(0, ("overview", "全文精读"))
-    else:
+    if not deep:
         add('<p class="meta">第 3 版历史清单，未核对新版的十一项解读、分图九问与段内引用顺序。</p>')
-    nav = [(k, v) for k, v in nav if k not in ("methods", "bridges") or doc[k]]
-    add('<nav aria-label="阅读目录">' + ''.join(f'<a href="#{k}">{v}</a>' for k, v in nav) + '</nav></header><main>')
+    add('<div class="shortcuts"><a href="#evidence">按行文读图与证据 ↓</a>')
+    if panels:
+        add(go(panels[0], "从第一张子图开始"))
+    if selections:
+        add(f'<a href="#selection-{next(iter(selections))}">追溯候选选择</a>')
+    if mechanisms:
+        add('<a href="#mechanisms">审查机制证据</a>')
+    add('</div></header>')
 
     def section(key, title):
         number = 1 + [k for k, _ in nav].index(key)
@@ -220,24 +304,33 @@ def render_html(doc, audit, index, images):
                 add('<figure class="cut shared">')
                 add(zoom(f'<img data-shared="{asset}" src="{images[asset]}" alt="{h(txt)}">'))
                 add(f'<figcaption>共用图例　{h(txt)}</figcaption></figure>')
-        add(f'<div class="ref">{go(e["figure"], "对照整图")}</div></div>')
+        add(f'<div class="ref">{go(e["figure"], "对照整图")}　<a href="#index">图号索引 ↑</a></div></div>')
 
     def evidence(e):
         k = e["id"]
         is_panel = e["kind"] == "panel"
-        add(f'<article id="item-{k}" class="panel" data-evidence="{k}">')
+        layout = panel_layout(e) if is_panel else "text"
+        add(f'<article id="item-{k}" class="panel" data-evidence="{k}" data-layout="{layout}">')
         if is_panel:
             category = "补图" if index["figures"][e["figure"]]["supplement"] else "主图"
-            add(f'<h3>{category} · {h(panel_title(e))}</h3>' + ref(e["at"]))
+            add(f'<div class="panel-head"><h3>{category} · {h(panel_title(e))}</h3>'
+                f'<span>{positions[k]:02} / {len(panels):02}</span></div>')
+            if deep:
+                add(f'<p class="panel-question">{h(e["purpose"])}</p>')
+            add(ref(e["at"]))
             add('<div class="two">')
             plate(e)
             add('<div class="commentary">')
         else:
             add(f'<div class="kicker">{KINDS[e["kind"]]} · {h(e["label"])}</div>' + ref(e["at"]))
         if deep and is_panel:
+            add(f'<input type="checkbox" class="local" id="expand-{k}" aria-label="{k} 展开完整九问">'
+                f'<label class="more" for="expand-{k}"><span>＋ 展开完整九问</span><em>− 收起详解</em></label>')
             add('<ol class="steps">')
-            for title, value in panel_rows(e, index["methods"]):
-                add(f'<li><strong>{title}</strong><p>{h(value)}</p></li>')
+            for i, (title, value) in enumerate(panel_rows(e, index["methods"]), 1):
+                label = {6: "直接观察", 7: "证据支持的判断", 8: "推断边界"}.get(i, title)
+                add(f'<li class="q{i}" value="{i}"><strong><span>{i:02}　</span>{label}</strong>'
+                    f'<p>{h(value)}</p></li>')
             add('</ol>')
         else:
             add(f'<h4>{h(e["purpose"])}</h4>')
@@ -245,11 +338,18 @@ def render_html(doc, audit, index, images):
                     ("怎样读", e["readout"]), ("直接结果", e["finding"]),
                     ("作者解释", e["interpretation"]), ("证据边界", e["limit"]),
                     ("接下来的问题", e["next"])]))
+        if "conflict" in e:
+            add(f'<p class="conflict"><strong>原文核对</strong>　{h(e["conflict"])}</p>')
+        add('<div class="context">')
         add(dl([(DOMAINS[name], note) for name, note in e["domains"].items()]))
         if "interface" in e:
             add(dl([("层级衔接", e["interface"])]))
         for lnk in e["links"]:
-            add(f'<div class="proof">{go(lnk["question"])} · {RELATIONS[lnk["relation"]]}　{h(lnk["why"])}</div>')
+            add(f'<div class="proof" data-relation="{lnk["relation"]}">{go(lnk["question"])} · '
+                f'{RELATIONS[lnk["relation"]]}　{h(lnk["why"])}</div>')
+        add('</div>')
+        if k in related:
+            add('<div class="ref">' + ' · '.join(related[k]) + '</div>')
         if e["methods"]:
             names = [go(mid, index["methods"][mid]["name"]) for mid in e["methods"]]
             add('<div class="ref">方法与设定　' + " · ".join(names) + '</div>')
@@ -257,6 +357,8 @@ def render_html(doc, audit, index, images):
             add(f'<div class="ref">{h(e["no_method"])}</div>')
         if is_panel:
             add('</div></div>')
+        if k in selections:
+            add(selection_html(selections[k]))
         add("</article>")
 
     section("abstract", "从摘要核对目标与主张")
@@ -291,6 +393,11 @@ def render_html(doc, audit, index, images):
                 add(f'<p class="synthesis"><strong>合看{go(fig["id"], fig["label"])}</strong>　'
                     f'{h(fig["synthesis"])}</p>')
     add('</section>')
+    if mechanisms:
+        section("mechanisms", "逐环审查机制证据")
+        for n, entry in enumerate(mechanisms, 1):
+            add(mechanism_html(n, entry))
+        add('</section>')
     if doc["bridges"]:
         section("bridges", "从一项证据走到另一项")
         for b in doc["bridges"]:
@@ -323,9 +430,9 @@ def render_html(doc, audit, index, images):
             add(f'<h3>{go(q["id"], q["ask"])}</h3><p>{h(q["verdict"])}</p><p>{h(q["limit"])}</p>'
                 f'<p class="ref">最有判别力的证据　{links(q["key"])}</p>')
     add(dl([(name, doc["review"][key]) for key, name in REVIEW.items() if not deep or key != "innovation"]))
-    add('</div></section></main><footer>')
+    add('</div></section><footer>')
     add(f'<div class="mast"><span>独立复读　{h(audit["reread"])}</span><a href="#top">回到主问 ↑</a></div>')
-    add('</footer></body></html>')
+    add('</footer></main></div></body></html>')
     return "\n".join(out) + "\n"
 
 
@@ -352,6 +459,7 @@ def render_ledger(doc, audit):
     items = {e["id"]: e for e in doc["evidence"]}
     ordered = [items[k] for _, keys in steps for k in keys]
     methods = {m["id"]: m for m in doc["methods"]}
+    selections = {s["source"]: s for s in doc["review"].get("selections", [])}
     out = ["# " + md(doc["title"]) + " · 证据与工作量清单", "",
            MODES[doc["mode"]] + " · " + md(doc["citation"]), ""]
     if deep:
@@ -393,6 +501,20 @@ def render_ledger(doc, audit):
             else:
                 out += [md(e["purpose"]) + " " + md(e["finding"]) + " " + md(e["interpretation"])
                         + " " + md(e["limit"]) + " " + md(e["next"]), ""]
+            if "conflict" in e:
+                out += ["**原文核对**　" + md(e["conflict"]), ""]
+            if e["id"] in selections:
+                record = selections[e["id"]]
+                out += ["#### 候选筛选追溯", "", "选择依据　" + md(record["rationale"]), "",
+                        table(["候选", "直接观察", "选择及去向", "后续证据"],
+                              ((c["name"], c["observation"], c["decision"],
+                                "、".join(c["followup"]) or "未列后续证据") for c in record["candidates"])),
+                        "选择的局限　" + md(record["limit"]), ""]
+    if doc["review"].get("mechanisms"):
+        out += ["## 逐环审查机制证据", "",
+                table(["主张", "适用范围", "判断", "依据", "理由与限制"],
+                      ((m["claim"], m["model"], MECHANISM_STATUS[m["status"]],
+                        "、".join(m["evidence"]), m["limit"]) for m in doc["review"]["mechanisms"]))]
     out += ["## 按证据回查问题", "",
             table(["编号", "定位", "类型", "问题与作用", "分析单位", "结果与限制", "方法"],
                   ((e["id"], e["at"], KINDS[e["kind"]],

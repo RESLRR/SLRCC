@@ -32,6 +32,8 @@ class Integrity(HTMLParser):
             require(props.get("src", "").startswith("data:image/"), "图像未内嵌")
         if tag == "a" and props.get("href", "").startswith("#"):
             self.targets.add(props["href"][1:])
+        if tag == "label" and "for" in props:
+            self.targets.add(props["for"])
         require(tag not in {"script", "iframe", "link", "object", "embed", "base", "form"}, "含外部或活动内容")
 
 

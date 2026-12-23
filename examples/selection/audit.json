@@ -1,0 +1,21 @@
+{
+  "schema_version": 4,
+  "paper_id": "DEMO-S-01",
+  "reread": "回查表 1 和结果两段。A 的首批差值分别写作 +3 和 +4，均大于 B 和 C 的绝对差。第二批只给 A 的 +1。讨论末句的因果猜想没有时序支持。",
+  "sources": {"P": "read"},
+  "questions": {"Q1": ["P#Aim"]},
+  "figures": {},
+  "supplement": [],
+  "evidence": {"T1": ["table", "P#Table 1", "other"], "E1": ["result", "P#Results ¶2", "other"]},
+  "methods": {"M1": ["筛选标准"]},
+  "passages": {"abstract": [], "results": ["R1", "R2"], "discussion": ["D1"], "conclusion": [], "body": []},
+  "narrative": [["R1", ["T1"]], ["R2", ["E1"]], ["D1", ["T1", "E1"]]],
+  "bridges": [["T1", "E1"]],
+  "crops": {},
+  "selections": {"T1": {"A": ["E1"], "B": [], "C": []}},
+  "mechanisms": [
+    ["两批慢组的 A 均值都较高", "supported", ["T1", "E1"]],
+    ["A 参与反应延迟", "unresolved", ["T1", "E1"]]
+  ],
+  "conflicts": ["T1"]
+}
